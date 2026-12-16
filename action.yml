@@ -45,7 +45,12 @@ runs:
         fi
         rush_home="$HOME/.rush"
         curl --fail --location --silent --show-error -o "$RUNNER_TEMP/rush.zip" "$url"
-        unzip -oq "$RUNNER_TEMP/rush.zip" -d "$rush_home"
+        mkdir -p "$rush_home"
+        if command -v unzip >/dev/null; then
+          unzip -oq "$RUNNER_TEMP/rush.zip" -d "$rush_home"
+        else
+          7z x -y -o"$rush_home" "$RUNNER_TEMP/rush.zip" >/dev/null
+        fi
         chmod +x "$rush_home"/bin/*
         if [ "$RUNNER_OS" = Windows ]; then
           cygpath -w "$rush_home/bin" >> "$GITHUB_PATH"

@@ -12,13 +12,14 @@ class FileService {
   final _lgr = GetIt.I.get<Logger>();
 
   FileService(this.cwd) {
-    final homeDir =
-        (Platform.environment['CAPFORGE_HOME'] ??
+    final homeDir = (Platform.environment['CAPFORGE_HOME'] ??
             Platform.environment['RUSH_HOME'] ??
-            _installedHomeDir).asDir();
+            _installedHomeDir)
+        .asDir();
 
     if (!p.join(homeDir.path, 'libs').asDir().existsSync()) {
-      _lgr.err('Could not find the CapForge CLI data directory at ${homeDir.path}.');
+      _lgr.err(
+          'Could not find the CapForge CLI data directory at ${homeDir.path}.');
       exit(1);
     }
 
