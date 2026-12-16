@@ -33,8 +33,8 @@ iwr https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/
 ```
 
 The installer updates an existing installation where it is. New installs go to
-`~/.local/share/rush` on Linux and macOS (or `$XDG_DATA_HOME/rush` if that env var is
-set), and `%LOCALAPPDATA%\rush` on Windows. It offers to download the App Inventor
+`~/.local/share/capforge` on Linux and macOS (or `$XDG_DATA_HOME/capforge` if that env var is
+set), and `%LOCALAPPDATA%\capforge` on Windows. It offers to download the App Inventor
 runtime and build tools (about 140 MB). On Linux and macOS, add the `bin` subdirectory to
 your `PATH` as it suggests; on Windows, the installer adds it, so open a new terminal.
 Then check the installation:
@@ -45,14 +45,14 @@ capforge --version
 
 Run `capforge upgrade` later to install new releases.
 
-To install a specific release, such as a beta, set `RUSH_VERSION` for the installer:
+To install a specific release, set `CAPFORGE_VERSION` for the installer:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.sh | RUSH_VERSION=2.1.0-beta.3 bash
+curl -fsSL https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.sh | CAPFORGE_VERSION=1.0.0 bash
 ```
 
 ```ps1
-$env:RUSH_VERSION = "2.1.0-beta.3"; iwr https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.ps1 -useb | iex
+$env:CAPFORGE_VERSION = "1.0.0"; iwr https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.ps1 -useb | iex
 ```
 
 `capforge upgrade` only installs stable releases, so reinstall this way to move to a newer beta.

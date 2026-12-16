@@ -8,12 +8,12 @@ if ! command -v unzip >/dev/null; then
   exit 1
 fi
 
-if [ -n "${RUSH_HOME:-}" ]; then
-  rush_home="$RUSH_HOME"
-elif command -v rush >/dev/null; then
-  rush_home="$(dirname "$(dirname "$(command -v rush)")")"
+if [ -n "${CAPFORGE_HOME:-}" ]; then
+  rush_home="$CAPFORGE_HOME"
+elif command -v capforge >/dev/null; then
+  rush_home="$(dirname "$(dirname "$(command -v capforge)")")"
 else
-  rush_home="${XDG_DATA_HOME:-${HOME}/.local/share}/rush"
+  rush_home="${XDG_DATA_HOME:-${HOME}/.local/share}/capforge"
 fi
 
 case "$(uname -sm)" in
@@ -26,7 +26,7 @@ case "$(uname -sm)" in
     ;;
 esac
 
-version="${RUSH_VERSION:-latest}"
+version="${CAPFORGE_VERSION:-${RUSH_VERSION:-latest}}"
 if [ "$version" = latest ]; then
   url="https://github.com/$repo/releases/latest/download/capforge-$target.zip"
 else

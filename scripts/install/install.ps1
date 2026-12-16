@@ -7,22 +7,23 @@ if ($env:OS -ne "Windows_NT") {
   Exit 1
 }
 
-if ($null -ne $env:RUSH_HOME) {
-  $RushHome = $env:RUSH_HOME
+if ($null -ne $env:CAPFORGE_HOME) {
+  $RushHome = $env:CAPFORGE_HOME
 }
 else {
   if (Get-Command "capforge.exe" -ErrorAction SilentlyContinue) {
     $RushHome = (Get-Item (Get-Command "capforge.exe").Path).Directory.Parent.FullName
   }
   else {
-    $RushHome = if ($env:LOCALAPPDATA) { "$env:LOCALAPPDATA\rush" } else { "$Home\.local\share\rush" }
+    $RushHome = if ($env:LOCALAPPDATA) { "$env:LOCALAPPDATA\capforge" } else { "$Home\.local\share\capforge" }
   }
 }
 New-Item $RushHome -ItemType Directory -Force | Out-Null
 
 $BinDir = "$RushHome\bin"
-$ZipUrl = if ($env:RUSH_VERSION -and $env:RUSH_VERSION -ne "latest") {
-  "https://github.com/iagolirapasssos/capforge-cli/releases/download/v$($env:RUSH_VERSION.TrimStart('v'))/capforge-x86_64-windows.zip"
+$Version = if ($env:CAPFORGE_VERSION) { $env:CAPFORGE_VERSION } else { $env:RUSH_VERSION }
+$ZipUrl = if ($Version -and $Version -ne "latest") {
+  "https://github.com/iagolirapasssos/capforge-cli/releases/download/v$($Version.TrimStart('v'))/capforge-x86_64-windows.zip"
 }
 else {
   "https://github.com/iagolirapasssos/capforge-cli/releases/latest/download/capforge-x86_64-windows.zip"
@@ -64,7 +65,7 @@ if (!(";$Path;".ToLower() -like "*;$BinDir;*".ToLower())) {
 
 if ($Result -eq 0) {
   Write-Output "`nSuccess! Installed CapForge CLI at $BinDir\capforge.exe!"
-  Write-Output "Run ``rush --help`` to get started."
+  Write-Output "Run ``capforge --help`` to get started."
 }
 else {
   Write-Output "`nCapForge CLI has been partially installed at $BinDir\capforge.exe!"
