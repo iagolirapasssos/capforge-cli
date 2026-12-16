@@ -113,6 +113,7 @@ void main() {
         'components.json',
         'files/AndroidRuntime.jar',
         'files/component_build_infos.json',
+        'ios/ReproducibleExt.swift',
       ]);
     });
   });
