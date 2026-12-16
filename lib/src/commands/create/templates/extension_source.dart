@@ -10,7 +10,7 @@ import com.google.appinventor.components.runtime.errors.YailRuntimeError;
 import com.google.appinventor.components.runtime.AndroidNonvisibleComponent;
 
 @Extension(
-        description = "Extension component for $name. Built with <3 and Rush.",
+        description = "Extension component for $name. Built with CapForge CLI.",
         icon = "icon.png"
 )
 public class $name extends AndroidNonvisibleComponent {
@@ -48,7 +48,7 @@ import com.google.appinventor.components.runtime.ComponentContainer
 import com.google.appinventor.components.runtime.util.YailList
 
 @Extension(
-        description = "Extension component for $name. Built with <3 and Rush.",
+        description = "Extension component for $name. Built with CapForge CLI.",
         icon = "icon.png"
 )
 class $name(
