@@ -1,17 +1,17 @@
-name: Setup Rush
-description: Installs the Rush CLI for building App Inventor extensions and caches its dependencies
+name: Setup CapForge CLI
+description: Installs CapForge CLI for building App Inventor extensions for Android and iOS and caches its dependencies
 branding:
   icon: package
   color: orange
 
 inputs:
   version:
-    description: The Rush version to install, like 2.0.0
+    description: The CapForge CLI version to install, like 1.0.0
     default: latest
 
 outputs:
   version:
-    description: The installed Rush version
+    description: The installed CapForge CLI version
     value: ${{ steps.install.outputs.version }}
 
 runs:
@@ -22,7 +22,7 @@ runs:
         distribution: temurin
         java-version: 17
 
-    - name: Install Rush
+    - name: Install CapForge CLI
       id: install
       shell: bash
       env:
@@ -34,7 +34,7 @@ runs:
           macOS-X64) target=x86_64-apple-darwin ;;
           Windows-X64) target=x86_64-windows ;;
           *)
-            echo "::error::Rush doesn't support $RUNNER_OS on $RUNNER_ARCH"
+            echo "::error::CapForge CLI does not support $RUNNER_OS on $RUNNER_ARCH"
             exit 1
             ;;
         esac

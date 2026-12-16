@@ -1,4 +1,4 @@
-name: Rush CI
+name: CapForge CLI CI
 
 on:
   push:

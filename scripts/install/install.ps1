@@ -42,13 +42,13 @@ else {
 }
 Remove-Item $ZipLocation
 
-Write-Output "Successfully downloaded the Rush CLI binary at $RushHome\bin\capforge.exe"
+Write-Output "Successfully downloaded the CapForge CLI binary at $RushHome\bin\capforge.exe"
 
 $Yes = New-Object System.Management.Automation.Host.ChoiceDescription "&Yes"
 $No = New-Object System.Management.Automation.Host.ChoiceDescription "&No"
 $Options = [System.Management.Automation.Host.ChoiceDescription[]]($Yes, $No)
 
-$Title = "Rush now needs the App Inventor runtime and build tools (about 140 MB)."
+$Title = "CapForge CLI now needs the App Inventor runtime and build tools (about 140 MB)."
 $Message = "Download them now?"
 $Result = $host.ui.PromptForChoice($Title, $Message, $Options, 0)
 if ($Result -eq 0) {
@@ -63,10 +63,10 @@ if (!(";$Path;".ToLower() -like "*;$BinDir;*".ToLower())) {
 }
 
 if ($Result -eq 0) {
-  Write-Output "`nSuccess! Installed Rush at $BinDir\capforge.exe!"
+  Write-Output "`nSuccess! Installed CapForge CLI at $BinDir\capforge.exe!"
   Write-Output "Run ``rush --help`` to get started."
 }
 else {
-  Write-Output "`nRush has been partially installed at $BinDir\capforge.exe!"
+  Write-Output "`nCapForge CLI has been partially installed at $BinDir\capforge.exe!"
   Write-Output "Please run ``capforge deps sync --dev-deps`` to download necessary Java libraries."
 }

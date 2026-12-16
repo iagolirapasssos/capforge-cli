@@ -4,7 +4,7 @@ set -euo pipefail
 repo="iagolirapasssos/capforge-cli"
 
 if ! command -v unzip >/dev/null; then
-  echo 'err: `unzip` is required to install Rush. Please install it and try again.' >&2
+  echo 'err: `unzip` is required to install CapForge CLI. Please install it and try again.' >&2
   exit 1
 fi
 
@@ -41,15 +41,15 @@ rm "$archive"
 chmod +x "$rush_home/bin/capforge"
 
 echo
-echo "Installed the Rush CLI at $rush_home/bin/capforge"
-echo "Rush now needs the App Inventor runtime and build tools (about 140 MB)."
+echo "Installed CapForge CLI at $rush_home/bin/capforge"
+echo "CapForge CLI now needs the App Inventor runtime and build tools (about 140 MB)."
 read -r -p "Download them now? (Y/n) " reply </dev/tty || reply=y
 echo
 
 if [[ ! "$reply" =~ ^[Nn]$ ]]; then
   "$rush_home/bin/capforge" deps sync --dev-deps
   echo
-  echo "Success! Installed Rush at $rush_home/bin/capforge"
+  echo "Success! Installed CapForge CLI at $rush_home/bin/capforge"
 else
   echo "Run \`capforge deps sync --dev-deps\` before building your first extension."
 fi
@@ -61,7 +61,7 @@ case "$SHELL" in
 esac
 
 echo
-echo "Add Rush to your PATH by adding this line to \$HOME/$shell_profile:"
+echo "Add CapForge CLI to your PATH by adding this line to \$HOME/$shell_profile:"
 echo "export PATH=\"\$PATH:$rush_home/bin\""
 echo
-echo 'Then run `rush --help` to get started.'
+echo 'Then run `capforge --help` to get started.'
