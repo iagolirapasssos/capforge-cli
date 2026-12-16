@@ -116,7 +116,7 @@ class Config {
     if (!configFile.existsSync()) {
       lgr.err(
           'No rush.yml found in ${configFile.parent.path}. Run this command inside a Rush project, '
-          'or create one with `rush create`.');
+          'or create one with `capforge create`.');
     }
     return load(configFile, lgr);
   }

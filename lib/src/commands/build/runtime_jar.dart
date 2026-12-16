@@ -90,7 +90,7 @@ Future<void> checkProjectRules() async {
   if (await _projectRules.exists() &&
       _repackageRule.hasMatch(await _projectRules.readAsString())) {
     throw Exception('src/proguard-rules.pro sets -repackageclasses, which Rush '
-        'applies itself to optimized builds. Remove it, or run `rush migrate`.');
+        'applies itself to optimized builds. Remove it, or run `capforge migrate`.');
   }
 }
 

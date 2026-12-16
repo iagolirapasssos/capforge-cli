@@ -73,7 +73,7 @@ shrinks the code. The extension's `R` class lists only its own resources: use a
 library's resources from code through the library's `R` class.
 
 They can also build on App Inventor's AndroidX resources (`?attr/colorAccent`,
-`parent="Theme.AppCompat.Light.Dialog"`): `rush deps sync` downloads those libraries
+`parent="Theme.AppCompat.Light.Dialog"`): `capforge deps sync` downloads those libraries
 once, in the versions every App Inventor app contains, and builds use them offline.
 
 ## How resources are shipped

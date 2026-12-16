@@ -134,7 +134,7 @@ class UpgradeCommand extends Command<int> {
     print('''
 ${'Success'.green()}! Rush $latestVersion has been installed. 🎉
 
-Now, run ${'`rush deps sync --dev-deps`'.blue()} to re-sync updated dev-dependencies.
+Now, run ${'`capforge deps sync --dev-deps`'.blue()} to re-sync updated dev-dependencies.
 
 Check out the changelog for this release at: ${release.htmlUrl}
 ''');
@@ -144,16 +144,16 @@ Check out the changelog for this release at: ${release.htmlUrl}
 
   String archiveName() {
     if (Platform.isWindows) {
-      return 'rush-x86_64-windows.zip';
+      return 'capforge-x86_64-windows.zip';
     }
 
     if (Platform.isLinux) {
-      return 'rush-x86_64-linux.zip';
+      return 'capforge-x86_64-linux.zip';
     }
 
     if (Platform.isMacOS) {
       final arch = Process.runSync('uname', ['-m'], runInShell: true);
-      return 'rush-${arch.stdout.toString().trim()}-apple-darwin.zip';
+      return 'capforge-${arch.stdout.toString().trim()}-apple-darwin.zip';
     }
 
     throw UnsupportedError('Unsupported platform');

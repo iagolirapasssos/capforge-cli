@@ -115,7 +115,7 @@ class CreateCommand extends Command<int> {
 ${'Success!'.green()} Generated a new extension project in ${p.relative(projectDir).blue()}.
   Next up,
   - ${'cd'.yellow()} into ${p.relative(projectDir).blue()}, and
-  - run ${'rush build'.yellow()} to build your extension.
+  - run ${'capforge build'.yellow()} to build your extension.
 ''');
 
     final extPath = p.joinAll([projectDir, 'src', ...orgName.split('.')]);
@@ -143,6 +143,8 @@ ${'Success!'.green()} Generated a new extension project in ${p.relative(projectD
           pascalCasedName,
           orgName,
         ),
+      p.join(projectDir, 'ios', '$pascalCasedName.swift'):
+          getExtensionTempSwift(pascalCasedName),
       p.join(projectDir, 'src', 'AndroidManifest.xml'):
           androidManifestXml(orgName),
       p.join(projectDir, 'src', 'proguard-rules.pro'): pgRules(),

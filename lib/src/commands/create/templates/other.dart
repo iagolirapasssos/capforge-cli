@@ -98,8 +98,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: shreyashsaitwal/rush-cli@v2
-      - run: rush build
+      - uses: iagolirapasssos/capforge-cli@v1
+      - run: capforge build
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ github.event.repository.name }}
@@ -147,14 +147,14 @@ String readmeMd(String name) {
   return '''
 # $name
 
-An App Inventor 2 extension created using [Rush](https://github.com/shreyashsaitwal/rush-cli).
+An App Inventor 2 extension created using [Rush](https://github.com/iagolirapasssos/capforge-cli).
 
 ## Building
 
-Run `rush build` in this directory. The extension is written to the `out`
+Run `capforge build` in this directory. The extension is written to the `out`
 directory as an `.aix` file, ready to import into App Inventor.
 
-Run `rush build --optimize` to also optimize and obfuscate the extension's code.
+Run `capforge build --optimize` to also optimize and obfuscate the extension's code.
 
 ## Releasing
 

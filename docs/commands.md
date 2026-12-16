@@ -1,11 +1,11 @@
 # Commands
 
-Run `rush help <command>` for a command's options.
+Run `capforge help <command>` for a command's options.
 
-## rush create
+## capforge create
 
 ```sh
-rush create <name> [--package <package>] [--language java|kotlin] [--ide intellij|eclipse|both]
+capforge create <name> [--package <package>] [--language java|kotlin] [--ide intellij|eclipse|both]
 ```
 
 Creates a project in a new `<name>` directory. The extension's package is `--package`
@@ -13,34 +13,41 @@ followed by the project name, unless it already ends with it. Rush asks for miss
 options in a terminal, and fails without them in scripts. See
 [Getting started](getting-started.md#creating-a-project).
 
-## rush agents
+## capforge agents
 
 Adds or updates the instructions AI coding agents follow in the project, and the files
 for [dev containers](dev-containers.md) and GitHub Copilot's cloud agent. See
 [AI agents](ai-agents.md).
 
-## rush build
+## capforge build
 
 ```sh
-rush build [--optimize]
+capforge build [--optimize]
 ```
 
 Builds the extension into `out`. `--optimize` (`-o`) shrinks, optimizes and obfuscates
 it with R8. See [Building](building.md#optimizing).
 
-## rush clean
+## capforge ios
+
+Writes a Swift class in `ios/` for each component that has none, with an `@objc` member
+for every block of the last build. Run `capforge build` first. `capforge build` packs
+`ios/*.swift` into the AIX as `<package>/ios/`, for CapForge Studio's iOS builds, and warns
+about components and blocks that have no Swift code.
+
+## capforge clean
 
 Deletes the project's build files and caches in `.rush`. It runs only in a Rush project
 (with `rush.yml`, `src` and `src/AndroidManifest.xml`).
 
-## rush deps sync
+## capforge deps sync
 
 ```sh
-rush deps sync [--dev-deps] [--project-deps] [--force]
+capforge deps sync [--dev-deps] [--project-deps] [--force]
 ```
 
 Downloads what builds need: the App Inventor runtime and build tools (dev dependencies,
-shared by all projects) and the project's dependencies. `rush build` does this on its
+shared by all projects) and the project's dependencies. `capforge build` does this on its
 own when something is missing or `rush.yml` changed.
 
 | Option | |
@@ -52,13 +59,13 @@ own when something is missing or `rush.yml` changed.
 Outside a project it syncs only the dev dependencies. It also updates the IntelliJ and
 Eclipse project files with the resolved libraries.
 
-## rush deps tree
+## capforge deps tree
 
 Prints the project's resolved dependency tree, with where each library goes and why
 (`shared`, `private` or `provided`), followed by the libraries `rush.yml` excludes. A
 subtree printed earlier is marked `*`.
 
-## rush migrate
+## capforge migrate
 
 Converts a Rush 1 project in the current directory to Rush 2. See
 [Migrating from Rush 1](migrating.md). In a Rush 2 project, moves `provided_dependencies`
@@ -67,10 +74,10 @@ to `dependencies` placed as `provided` under
 itself (`-repackageclasses`, `-keeppackagenames gnu.kawa**, gnu.expr**`) from
 `src/proguard-rules.pro`, with the comments above them.
 
-## rush upgrade
+## capforge upgrade
 
 ```sh
-rush upgrade [--force] [--access-token <token>]
+capforge upgrade [--force] [--access-token <token>]
 ```
 
 Installs the latest Rush release. `--force` reinstalls even when Rush is up to date.

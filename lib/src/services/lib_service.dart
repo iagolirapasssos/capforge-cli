@@ -187,7 +187,7 @@ class LibService {
     if (artifact == null || !await artifact.artifactFile.asFile().exists()) {
       _lgr
         ..err('Unable to find a required library in cache: $coord')
-        ..log('Try running `rush deps sync`', 'help  '.green());
+        ..log('Try running `capforge deps sync`', 'help  '.green());
       throw Exception();
     }
     return artifact;

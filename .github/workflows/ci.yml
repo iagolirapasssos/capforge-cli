@@ -81,7 +81,7 @@ jobs:
           path: build/test-home/libs
       - uses: actions/download-artifact@v4
         with:
-          name: rush-${{ matrix.target }}
+          name: capforge-${{ matrix.target }}
           path: build/dist
       - uses: actions/cache@v4
         with:
@@ -94,7 +94,7 @@ jobs:
           restore-keys: m2-${{ runner.os }}-${{ matrix.shard }}-
       - name: Run shard ${{ matrix.shard }} of the CLI tests
         run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then exe=rush.exe; else exe=rush; chmod +x build/dist/bin/rush; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then exe=capforge.exe; else exe=capforge; chmod +x build/dist/bin/capforge; fi
           RUSH_TEST_BIN="$PWD/build/dist/bin/$exe" tool/test.sh --total-shards 3 --shard-index ${{ matrix.shard }}
 
   setup-action:
@@ -109,8 +109,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./
-      - run: rush create demo --package com.example --language java --ide intellij
-      - run: rush build
+      - run: capforge create demo --package com.example --language java --ide intellij
+      - run: capforge build
         working-directory: demo
 
   cli:
@@ -139,11 +139,11 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist/bin
-          if [ "$RUNNER_OS" = "Windows" ]; then exe=rush.exe; else exe=rush; fi
-          dart compile exe -o "dist/bin/$exe" bin/rush.dart
+          if [ "$RUNNER_OS" = "Windows" ]; then exe=capforge.exe; else exe=capforge; fi
+          dart compile exe -o "dist/bin/$exe" bin/capforge.dart
       - uses: actions/upload-artifact@v4
         with:
-          name: rush-${{ matrix.target }}
+          name: capforge-${{ matrix.target }}
           path: dist/
           if-no-files-found: error
 
@@ -159,13 +159,13 @@ jobs:
         run: |
           mkdir archives
           for target in x86_64-linux x86_64-windows arm64-apple-darwin x86_64-apple-darwin; do
-            cp -r libs "rush-$target/libs"
-            chmod +x rush-$target/bin/* || true
-            (cd "rush-$target" && zip -r9 "../archives/rush-$target.zip" .)
+            cp -r libs "capforge-$target/libs"
+            chmod +x capforge-$target/bin/* || true
+            (cd "capforge-$target" && zip -r9 "../archives/capforge-$target.zip" .)
           done
       - uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          draft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
           fail_on_unmatched_files: true
           files: archives/*.zip

@@ -46,7 +46,7 @@ class TestProject {
     );
     if (result.exitCode != 0 ||
         !Directory(p.join(parent.path, name)).existsSync()) {
-      throw StateError('rush create failed:\n${result.output}');
+      throw StateError('capforge create failed:\n${result.output}');
     }
     final simpleName =
         name.split('_').map((w) => w[0].toUpperCase() + w.substring(1)).join();

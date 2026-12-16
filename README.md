@@ -1,6 +1,36 @@
-# ⚡ Rush
+# CapForge CLI
 
-**Rush** is a modern extension builder for MIT App Inventor 2.
+**CapForge CLI** builds MIT App Inventor extensions for **Android and iOS**. It is the
+extension compiler of [CapForge Studio](https://github.com/iagolirapasssos/capforge-studio).
+
+CapForge CLI is a fork of [Rush](https://github.com/shreyashsaitwal/rush-cli), by Shreyash
+Saitwal and its contributors. Rush builds the Android side; CapForge CLI adds iOS. Like
+Rush, it is free software under the [GNU GPL v3](LICENSE).
+
+## iOS
+
+Put the iOS side of the extension in the `ios` directory, as Swift files. Each component
+needs a Swift class with the same name, with an `@objc` member for every block:
+
+```swift
+@objc public class MyExtension: NonvisibleComponent {
+  @objc public override init(_ container: ComponentContainer) {
+    super.init(container)
+  }
+
+  @objc public func SumAll(_ listOfInts: YailList) -> Int32 { ... }
+}
+```
+
+* `capforge build` packs `ios/*.swift` into the AIX as `<package>/ios/`, where CapForge
+  Studio finds them when it builds an iOS app. It warns about components and blocks that
+  have no Swift code; those work on Android only.
+* `capforge ios` writes a Swift class for each component that has none, with every block
+  of the last build, ready to fill in.
+* `capforge create` starts new projects with both sides.
+
+App Inventor and Kodular ignore the `ios` directory, so the AIX still works there on
+Android.
 
 ## Features
 
@@ -28,18 +58,18 @@ See the [roadmap](ROADMAP.md) for everything that's supported and planned.
 
 ## Start in your browser
 
-To make an extension without installing anything, create a repository from the
-[Rush extension template](https://github.com/zainulhassan815/rush-extension-template). A workflow creates the project, and a
-codespace gives you VS Code, Rush and GitHub Copilot in the browser.
+To make an extension without installing anything, use the extension editor of
+[CapForge Studio](https://github.com/iagolirapasssos/capforge-studio), which builds it with
+CapForge CLI on GitHub Actions in your own account.
 
 ## Installation
 
-Rush requires JDK 17 or newer.
+CapForge CLI requires JDK 17 or newer.
 
 ### Linux and macOS
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/shreyashsaitwal/rush-cli/main/scripts/install/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.sh | bash
 ```
 
 Then add the `bin` directory the installer prints to your `PATH`.
@@ -49,17 +79,17 @@ Then add the `bin` directory the installer prints to your `PATH`.
 In PowerShell, run:
 
 ```ps1
-iwr https://raw.githubusercontent.com/shreyashsaitwal/rush-cli/main/scripts/install/install.ps1 -useb | iex
+iwr https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.ps1 -useb | iex
 ```
 
-The installer adds Rush to your `PATH`; open a new terminal afterwards.
+The installer adds CapForge CLI to your `PATH`; open a new terminal afterwards.
 
 ## Quick start
 
 ```sh
-rush create my_extension --package com.example --language kotlin --ide intellij
+capforge create my_extension --package com.example --language kotlin --ide intellij
 cd my_extension
-rush build
+capforge build
 ```
 
 The extension (AIX) is generated in the `out` directory. Continue with
@@ -68,21 +98,27 @@ The extension (AIX) is generated in the `out` directory. Continue with
 ## Documentation
 
 The [documentation](docs/README.md) covers writing extensions, dependencies, resources,
-building, GitHub Actions and migrating from Rush 1, with a reference of `rush.yml`, the
+building, GitHub Actions and migrating from Rush 1, with a reference of `rush.yml` (CapForge CLI keeps Rush's config file), the
 commands and common errors.
 
-## Building Rush
+## Building CapForge CLI
 
 ```sh
 dart pub get
 dart run build_runner build
-dart compile exe bin/rush.dart -o build/rush
+dart compile exe bin/capforge.dart -o build/capforge
 
 cd jvm && ./gradlew build :processor:shadowJar :relocator:shadowJar
 ```
 
-`tool/test.sh` does all of this, prepares a Rush home in `build/test-home` and runs the
+`tool/test.sh` does all of this, prepares a CapForge home in `build/test-home` and runs the
 tests against the built binary.
 
 The App Inventor runtime bundle is built with `ai2/build-runtime.sh <ai2-tag>`, or by the
 *App Inventor runtime* workflow, which publishes it as a release asset.
+
+## License
+
+CapForge CLI is licensed under the GNU General Public License v3.0, like Rush, which it is
+based on. See [LICENSE](LICENSE). The App Inventor runtime it downloads is published by the
+Rush project and is under App Inventor's own license.

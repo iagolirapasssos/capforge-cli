@@ -12,11 +12,11 @@ build_tools() {
   cp "$root"/jvm/relocator/build/libs/relocator-*[0-9].jar "$home/libs/relocator.jar"
 
   (cd "$root" && dart run build_runner build --delete-conflicting-outputs >/dev/null)
-  dart compile exe "$root/bin/rush.dart" -o "$RUSH_TEST_BIN" >/dev/null
+  dart compile exe "$root/bin/capforge.dart" -o "$RUSH_TEST_BIN" >/dev/null
 }
 
 if [ -z "${RUSH_TEST_BIN:-}" ]; then
-  RUSH_TEST_BIN="$root/build/rush"
+  RUSH_TEST_BIN="$root/build/capforge"
   [ "${OS:-}" = Windows_NT ] && RUSH_TEST_BIN="$RUSH_TEST_BIN.exe"
   build_tools
 fi

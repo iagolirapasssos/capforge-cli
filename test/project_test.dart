@@ -40,8 +40,8 @@ void main() {
       test('have a GitHub workflow that builds with Rush', () {
         final workflow =
             project.file('.github/workflows/build.yml').readAsStringSync();
-        expect(workflow, contains('uses: shreyashsaitwal/rush-cli@v2'));
-        expect(workflow, contains('run: rush build'));
+        expect(workflow, contains('uses: iagolirapasssos/capforge-cli@v1'));
+        expect(workflow, contains('run: capforge build'));
         expect(workflow, contains('workflow_dispatch:'));
         expect(workflow, contains('- src/**'));
       });
@@ -66,13 +66,19 @@ void main() {
             .file('.devcontainer/devcontainer.json')
             .readAsStringSync()) as Map<String, dynamic>;
         expect(devcontainer['features'],
-            contains('ghcr.io/shreyashsaitwal/rush-cli/rush:1'));
-        expect(devcontainer['postCreateCommand'], 'rush deps sync');
+            contains('ghcr.io/iagolirapasssos/capforge-cli/capforge:1'));
+        expect(devcontainer['postCreateCommand'], 'capforge deps sync');
         expect(
             project
                 .file('.github/workflows/copilot-setup-steps.yml')
                 .readAsStringSync(),
             contains('copilot-setup-steps:'));
+      });
+
+      test('have an iOS side in Swift', () {
+        final swift = project.file('ios/TemplateExt.swift').readAsStringSync();
+        expect(swift, contains('@objc public class TemplateExt'));
+        expect(swift, contains('@objc public func SumAll'));
       });
 
       test('have VS Code project files', () {

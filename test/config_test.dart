@@ -84,7 +84,7 @@ void main() {
       expect(
           await failedBuild(project),
           allOf(contains('src/proguard-rules.pro'),
-              contains('-repackageclasses'), contains('rush migrate')));
+              contains('-repackageclasses'), contains('capforge migrate')));
     });
 
     test('name a missing asset', () async {

@@ -19,9 +19,9 @@ and the limits App Inventor imposes.
 
 ## Workflow
 
-1. Run `rush build` after every change and fix every error it reports.
+1. Run `capforge build` after every change and fix every error it reports.
 2. Read `out/<package>.md` to check that the blocks match what was asked.
-3. Tell the user what to test in App Inventor: `rush build` can't run the
+3. Tell the user what to test in App Inventor: `capforge build` can't run the
    extension.
 
 ## Rules
@@ -48,9 +48,9 @@ const _devcontainerJson = '''
   "name": "Rush",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
-    "ghcr.io/shreyashsaitwal/rush-cli/rush:1": {}
+    "ghcr.io/iagolirapasssos/capforge-cli/capforge:1": {}
   },
-  "postCreateCommand": "rush deps sync",
+  "postCreateCommand": "capforge deps sync",
   "customizations": {
     "vscode": {
       "extensions": ["GitHub.copilot-chat"]
@@ -78,8 +78,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: shreyashsaitwal/rush-cli@v2
-      - run: rush deps sync
+      - uses: iagolirapasssos/capforge-cli@v1
+      - run: capforge deps sync
 ''';
 
 Map<String, String> _agentFiles(String projectDir) => {

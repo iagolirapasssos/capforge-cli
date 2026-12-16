@@ -24,8 +24,8 @@ Downloads are stored in the local Maven repository (`~/.m2/repository`, or
 `$M2_HOME/repository`), which is also searched first. Local files in `deps` don't bring
 their own dependencies: list those too.
 
-`rush build` syncs dependencies when `rush.yml` changes. `rush deps sync` does it on its
-own, and `rush deps tree` prints what was resolved, where each library goes and why (see
+`capforge build` syncs dependencies when `rush.yml` changes. `capforge deps sync` does it on its
+own, and `capforge deps tree` prints what was resolved, where each library goes and why (see
 [How libraries are shipped](#how-libraries-are-shipped)):
 
 ```
@@ -79,7 +79,7 @@ to one of:
 A key that matches no library is a warning, as it's likely a typo.
 
 `provided_dependencies`, which earlier versions used for compile-only libraries, still
-works but is deprecated: `rush migrate` moves its entries to `dependencies`, placed as
+works but is deprecated: `capforge migrate` moves its entries to `dependencies`, placed as
 `provided`.
 
 ## Keeping original names
@@ -122,7 +122,7 @@ These versions date from 2018 and always win: when a dependency needs a newer on
 warns that App Inventor's older version will be used, and calls into newer APIs fail at
 runtime. Annotations are the exception: recent libraries use ones App Inventor's
 `androidx.annotation` lacks, such as `DoNotInline`, which are needed only to compile.
-R8 reports them as missing; `rush create` adds `-dontwarn androidx.annotation.**` to new
+R8 reports them as missing; `capforge create` adds `-dontwarn androidx.annotation.**` to new
 projects' `src/proguard-rules.pro`, and older projects need that line too. Libraries built on recent AndroidX, such as Jetpack Compose, can't work in App
 Inventor.
 
@@ -208,7 +208,7 @@ in `deps`: only one of them can ship.
 
 ## Kotlin
 
-Kotlin projects need the standard library as a dependency. `rush create` adds it:
+Kotlin projects need the standard library as a dependency. `capforge create` adds it:
 
 ```yaml
 kotlin:

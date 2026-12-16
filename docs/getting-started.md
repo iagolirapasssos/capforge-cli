@@ -23,13 +23,13 @@ A JRE isn't enough: Rush runs `javac`, and R8 reads classes from the JDK's `jmod
 On Linux and macOS:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/shreyashsaitwal/rush-cli/main/scripts/install/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.sh | bash
 ```
 
 On Windows, in PowerShell:
 
 ```ps1
-iwr https://raw.githubusercontent.com/shreyashsaitwal/rush-cli/main/scripts/install/install.ps1 -useb | iex
+iwr https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.ps1 -useb | iex
 ```
 
 The installer updates an existing installation where it is. New installs go to
@@ -40,32 +40,32 @@ your `PATH` as it suggests; on Windows, the installer adds it, so open a new ter
 Then check the installation:
 
 ```sh
-rush --version
+capforge --version
 ```
 
-Run `rush upgrade` later to install new releases.
+Run `capforge upgrade` later to install new releases.
 
 To install a specific release, such as a beta, set `RUSH_VERSION` for the installer:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/shreyashsaitwal/rush-cli/main/scripts/install/install.sh | RUSH_VERSION=2.1.0-beta.3 bash
+curl -fsSL https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.sh | RUSH_VERSION=2.1.0-beta.3 bash
 ```
 
 ```ps1
-$env:RUSH_VERSION = "2.1.0-beta.3"; iwr https://raw.githubusercontent.com/shreyashsaitwal/rush-cli/main/scripts/install/install.ps1 -useb | iex
+$env:RUSH_VERSION = "2.1.0-beta.3"; iwr https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.ps1 -useb | iex
 ```
 
-`rush upgrade` only installs stable releases, so reinstall this way to move to a newer beta.
+`capforge upgrade` only installs stable releases, so reinstall this way to move to a newer beta.
 
 ## Creating a project
 
 ```sh
-rush create counter --package com.example --language java --ide intellij
+capforge create counter --package com.example --language java --ide intellij
 ```
 
 This creates a `counter` directory with an extension in the package `com.example.counter`.
 Rush appends the project name to the package unless it already ends with it. Without the
-options, `rush create` asks for them.
+options, `capforge create` asks for them.
 
 ```
 counter/
@@ -95,7 +95,7 @@ Project files put App Inventor's runtime and the project's dependencies on the e
 classpath, so code completion works. Every project gets them for VS Code and Eclipse
 (`.project` and `.classpath`). `--ide intellij` or `--ide both` adds them for IntelliJ IDEA
 and Android Studio. `.classpath` and `.idea/libraries/` hold paths on your computer, so
-they aren't committed: `rush deps sync` and `rush build` write them.
+they aren't committed: `capforge deps sync` and `capforge build` write them.
 
 The project can also be opened in a [dev container](dev-containers.md), in GitHub
 Codespaces or in VS Code, without installing anything.
@@ -104,7 +104,7 @@ Codespaces or in VS Code, without installing anything.
 
 ```sh
 cd counter
-rush build
+capforge build
 ```
 
 The extension is written to `out/com.example.counter.aix`, along with

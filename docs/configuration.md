@@ -35,7 +35,7 @@ kotlin:
 
 The minimum Android API level the extension supports. Defaults to 7. Code is desugared
 for this level, and 24 or higher enables
-[core library desugaring](building.md#java-and-kotlin-versions). `rush create` sets 21.
+[core library desugaring](building.md#java-and-kotlin-versions). `capforge create` sets 21.
 
 ## homepage
 
@@ -81,10 +81,10 @@ default.
 ## Ignored keys
 
 `authors` and `desugar` are accepted for compatibility with older projects, but have no
-effect and make `rush build` warn. Code is always desugared.
+effect and make `capforge build` warn. Code is always desugared.
 
 ## Deprecated keys
 
 `provided_dependencies` lists libraries to compile against without shipping them. It
 still works, with a warning, as if each entry were in `dependencies` and placed as
-`provided` under `libraries`. `rush migrate` converts it.
+`provided` under `libraries`. `capforge migrate` converts it.

@@ -11,8 +11,8 @@ if ($null -ne $env:RUSH_HOME) {
   $RushHome = $env:RUSH_HOME
 }
 else {
-  if (Get-Command "rush.exe" -ErrorAction SilentlyContinue) {
-    $RushHome = (Get-Item (Get-Command "rush.exe").Path).Directory.Parent.FullName
+  if (Get-Command "capforge.exe" -ErrorAction SilentlyContinue) {
+    $RushHome = (Get-Item (Get-Command "capforge.exe").Path).Directory.Parent.FullName
   }
   else {
     $RushHome = if ($env:LOCALAPPDATA) { "$env:LOCALAPPDATA\rush" } else { "$Home\.local\share\rush" }
@@ -22,12 +22,12 @@ New-Item $RushHome -ItemType Directory -Force | Out-Null
 
 $BinDir = "$RushHome\bin"
 $ZipUrl = if ($env:RUSH_VERSION -and $env:RUSH_VERSION -ne "latest") {
-  "https://github.com/shreyashsaitwal/rush-cli/releases/download/v$($env:RUSH_VERSION.TrimStart('v'))/rush-x86_64-windows.zip"
+  "https://github.com/iagolirapasssos/capforge-cli/releases/download/v$($env:RUSH_VERSION.TrimStart('v'))/capforge-x86_64-windows.zip"
 }
 else {
-  "https://github.com/shreyashsaitwal/rush-cli/releases/latest/download/rush-x86_64-windows.zip"
+  "https://github.com/iagolirapasssos/capforge-cli/releases/latest/download/capforge-x86_64-windows.zip"
 }
-$ZipLocation = "$RushHome\rush-x86_64-windows.zip"
+$ZipLocation = "$RushHome\capforge-x86_64-windows.zip"
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
@@ -42,7 +42,7 @@ else {
 }
 Remove-Item $ZipLocation
 
-Write-Output "Successfully downloaded the Rush CLI binary at $RushHome\bin\rush.exe"
+Write-Output "Successfully downloaded the Rush CLI binary at $RushHome\bin\capforge.exe"
 
 $Yes = New-Object System.Management.Automation.Host.ChoiceDescription "&Yes"
 $No = New-Object System.Management.Automation.Host.ChoiceDescription "&No"
@@ -52,7 +52,7 @@ $Title = "Rush now needs the App Inventor runtime and build tools (about 140 MB)
 $Message = "Download them now?"
 $Result = $host.ui.PromptForChoice($Title, $Message, $Options, 0)
 if ($Result -eq 0) {
-  Start-Process -NoNewWindow -FilePath "$BinDir\rush.exe" -ArgumentList "deps", "sync", "--dev-deps" -Wait
+  Start-Process -NoNewWindow -FilePath "$BinDir\capforge.exe" -ArgumentList "deps", "sync", "--dev-deps" -Wait
 }
 
 $User = [EnvironmentVariableTarget]::User
@@ -63,10 +63,10 @@ if (!(";$Path;".ToLower() -like "*;$BinDir;*".ToLower())) {
 }
 
 if ($Result -eq 0) {
-  Write-Output "`nSuccess! Installed Rush at $BinDir\rush.exe!"
+  Write-Output "`nSuccess! Installed Rush at $BinDir\capforge.exe!"
   Write-Output "Run ``rush --help`` to get started."
 }
 else {
-  Write-Output "`nRush has been partially installed at $BinDir\rush.exe!"
-  Write-Output "Please run ``rush deps sync --dev-deps`` to download necessary Java libraries."
+  Write-Output "`nRush has been partially installed at $BinDir\capforge.exe!"
+  Write-Output "Please run ``capforge deps sync --dev-deps`` to download necessary Java libraries."
 }

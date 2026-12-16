@@ -2,7 +2,7 @@
 
 ## The project workflow
 
-`rush create` adds `.github/workflows/build.yml` to new projects. Once the project is
+`capforge create` adds `.github/workflows/build.yml` to new projects. Once the project is
 pushed to GitHub, it:
 
 - builds the extension on every push and pull request that changes the project
@@ -53,8 +53,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: shreyashsaitwal/rush-cli@v2
-      - run: rush build
+      - uses: iagolirapasssos/capforge-cli@v1
+      - run: capforge build
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ github.event.repository.name }}
@@ -73,19 +73,19 @@ jobs:
           gh release create "$GITHUB_REF_NAME" out/* --generate-notes
 ```
 
-Change `rush build` to `rush build --optimize` to release optimized builds.
+Change `capforge build` to `capforge build --optimize` to release optimized builds.
 
 ## The setup action
 
-`shreyashsaitwal/rush-cli@v2` installs Rush in any workflow, on Linux, macOS and Windows
+`iagolirapasssos/capforge-cli@v1` installs Rush in any workflow, on Linux, macOS and Windows
 runners. It also sets up JDK 17 and caches the App Inventor runtime and Maven
 dependencies between runs.
 
 ```yaml
-- uses: shreyashsaitwal/rush-cli@v2
+- uses: iagolirapasssos/capforge-cli@v1
   with:
     version: 2.0.0
-- run: rush build
+- run: capforge build
 ```
 
 | Input | |

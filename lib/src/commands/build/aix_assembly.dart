@@ -9,6 +9,7 @@ import 'package:tint/tint.dart';
 import 'package:rush/src/commands/build/aix.dart';
 import 'package:rush/src/commands/build/descriptor.dart';
 import 'package:rush/src/commands/build/docs.dart';
+import 'package:rush/src/commands/build/ios.dart';
 import 'package:rush/src/config/config.dart';
 import 'package:rush/src/services/file_service.dart';
 import 'package:rush/src/services/logger.dart';
@@ -31,12 +32,16 @@ Future<void> assembleAix(
     for (final library in libraries) 'aars/${library.fileName}': library.bytes,
   };
 
+  final swift = await SwiftCode.read();
+  swift.check(components);
+
   final outputDir = p.join(_fs.cwd, 'out').asDir(true);
   final aix = p.join(outputDir.path, '$org.aix');
   await writeZip(aix, [
     for (final entry in aixEntries(components, buildInfos))
       ArchiveFile.bytes('$org/$entry',
           generated[entry] ?? await _entrySource(config, entry).readAsBytes()),
+    ...swift.entries(org),
   ]);
   _lgr.info('Generated AIX file at ${aix.blue()}');
 

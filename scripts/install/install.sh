@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-repo="shreyashsaitwal/rush-cli"
+repo="iagolirapasssos/capforge-cli"
 
 if ! command -v unzip >/dev/null; then
   echo 'err: `unzip` is required to install Rush. Please install it and try again.' >&2
@@ -28,30 +28,30 @@ esac
 
 version="${RUSH_VERSION:-latest}"
 if [ "$version" = latest ]; then
-  url="https://github.com/$repo/releases/latest/download/rush-$target.zip"
+  url="https://github.com/$repo/releases/latest/download/capforge-$target.zip"
 else
-  url="https://github.com/$repo/releases/download/v${version#v}/rush-$target.zip"
+  url="https://github.com/$repo/releases/download/v${version#v}/capforge-$target.zip"
 fi
 
 mkdir -p "$rush_home"
-archive="$rush_home/rush-$target.zip"
+archive="$rush_home/capforge-$target.zip"
 curl --fail --location --progress-bar -o "$archive" "$url"
 unzip -oq "$archive" -d "$rush_home"
 rm "$archive"
-chmod +x "$rush_home/bin/rush"
+chmod +x "$rush_home/bin/capforge"
 
 echo
-echo "Installed the Rush CLI at $rush_home/bin/rush"
+echo "Installed the Rush CLI at $rush_home/bin/capforge"
 echo "Rush now needs the App Inventor runtime and build tools (about 140 MB)."
 read -r -p "Download them now? (Y/n) " reply </dev/tty || reply=y
 echo
 
 if [[ ! "$reply" =~ ^[Nn]$ ]]; then
-  "$rush_home/bin/rush" deps sync --dev-deps
+  "$rush_home/bin/capforge" deps sync --dev-deps
   echo
-  echo "Success! Installed Rush at $rush_home/bin/rush"
+  echo "Success! Installed Rush at $rush_home/bin/capforge"
 else
-  echo "Run \`rush deps sync --dev-deps\` before building your first extension."
+  echo "Run \`capforge deps sync --dev-deps\` before building your first extension."
 fi
 
 case "$SHELL" in

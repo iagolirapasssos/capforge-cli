@@ -21,7 +21,7 @@ what is supported, what is planned and what is deliberately out of scope.
 | Shrinking, optimization and obfuscation with R8 (`--optimize`), with a mapping file | 2.0.0 |
 | Several extensions in one app, with shared libraries shipped as AARs | 2.0.0 |
 | Private libraries relocated under the extension's package | 2.0.0 |
-| `libraries` in `rush.yml` places a library: `exclude`, `provided`, `shared` or `private`; `rush deps tree` shows where each goes and why | 2.0.0 |
+| `libraries` in `rush.yml` places a library: `exclude`, `provided`, `shared` or `private`; `capforge deps tree` shows where each goes and why | 2.0.0 |
 | Libraries App Inventor adds only for some components are bundled, never assumed present | 2.0.0 |
 | Private libraries shrunk in every build | 2.0.0 |
 | ProGuard rules from AARs and from `META-INF/proguard/` in jars | 2.0.0 |
@@ -29,11 +29,11 @@ what is supported, what is planned and what is deliberately out of scope.
 | A warning for continuation results App Inventor doesn't wait for | 2.0.0 |
 | Property categories, license and icon handling matching App Inventor | 2.0.0 |
 | Manifest permission constraints, features and escaped attributes | 2.0.0 |
-| `rush upgrade` installs new releases | 2.0.0 |
-| `rush migrate` for Rush 1 projects and `provided_dependencies` | 2.0.0 |
+| `capforge upgrade` installs new releases | 2.0.0 |
+| `capforge migrate` for Rush 1 projects and `provided_dependencies` | 2.0.0 |
 | Markdown documentation of the extension's blocks, written next to the AIX | 2.0.0 |
 | GitHub Actions: a setup action and a build and release workflow in new projects | 2.0.0 |
-| Instructions for AI coding agents in every project (`AGENTS.md`, a Claude skill, `rush agents`) | 2.0.0 |
+| Instructions for AI coding agents in every project (`AGENTS.md`, a Claude skill, `capforge agents`) | 2.0.0 |
 | A dev container (Codespaces, VS Code) and setup for GitHub Copilot's cloud agent in every project | 2.0.0 |
 | Byte-reproducible AIX output: two clean builds of a project produce identical files | 2.0.0 |
 | AARs with font resources build on Kodular (fonts moved to `res/raw`, `R.font` kept working) | 2.0.0 |
@@ -53,7 +53,7 @@ what is supported, what is planned and what is deliberately out of scope.
 | Feature | Reason |
 |---|---|
 | Project-specific JDK in `rush.yml` | `JAVA_HOME` selects the JDK without committing a machine-specific path |
-| Default build arguments | `rush build` has a single flag |
+| Default build arguments | `capforge build` has a single flag |
 | Block images | Needs a Blockly renderer for little benefit |
 | Shorter annotation names | App Inventor's own annotations keep sources portable |
 | Stripping annotations from the AIX | App Inventor's components ship them too; the savings are negligible |

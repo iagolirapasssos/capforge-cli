@@ -1,10 +1,11 @@
 name: rush
-description: A new and improved way of building MIT AI2 extensions.
-version: 2.1.2
-homepage: https://github.com/shreyashsaitwal/rush-cli
+description: Builds MIT App Inventor extensions for Android and iOS. Based on Rush.
+version: 1.0.0
+publish_to: none
+homepage: https://github.com/iagolirapasssos/capforge-cli
 
 executables:
-  rush: rush.dart
+  capforge: capforge.dart
 
 environment:
   sdk: ^3.5.0

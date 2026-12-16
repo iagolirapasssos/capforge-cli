@@ -1,5 +1,5 @@
 $schema: 'https://json-schema.org/draft/2020-12/schema'
-$id: https://raw.githubusercontent.com/shreyashsaitwal/rush-cli/main/schema/rush.yml
+$id: https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/schema/rush.yml
 
 title: Rush configuration
 description: Configuration of a Rush extension project (rush.yml).
@@ -54,7 +54,7 @@ properties:
   provided_dependencies:
     description: |
       Deprecated: list these libraries in `dependencies` and place them as
-      `provided` under `libraries` (`rush migrate` does it).
+      `provided` under `libraries` (`capforge migrate` does it).
     deprecated: true
     type: array
     items:

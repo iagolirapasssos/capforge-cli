@@ -19,9 +19,9 @@ if [ ${#missing[@]} -gt 0 ]; then
 fi
 
 if [ "$VERSION" = latest ]; then
-  url="https://github.com/shreyashsaitwal/rush-cli/releases/latest/download/rush-x86_64-linux.zip"
+  url="https://github.com/iagolirapasssos/capforge-cli/releases/latest/download/capforge-x86_64-linux.zip"
 else
-  url="https://github.com/shreyashsaitwal/rush-cli/releases/download/v${VERSION#v}/rush-x86_64-linux.zip"
+  url="https://github.com/iagolirapasssos/capforge-cli/releases/download/v${VERSION#v}/capforge-x86_64-linux.zip"
 fi
 
 archive="$(mktemp)"
@@ -29,10 +29,10 @@ curl --fail --location --silent --show-error -o "$archive" "$url"
 mkdir -p "$rush_home"
 unzip -oq "$archive" -d "$rush_home"
 rm "$archive"
-chmod +x "$rush_home/bin/rush"
+chmod +x "$rush_home/bin/capforge"
 
 chown -R "$user" "$rush_home"
-su "$user" -c "RUSH_HOME=$rush_home $rush_home/bin/rush --no-color deps sync --dev-deps"
+su "$user" -c "RUSH_HOME=$rush_home $rush_home/bin/capforge --no-color deps sync --dev-deps"
 
 getent group rush >/dev/null || groupadd --system rush
 usermod --append --groups rush "$user"

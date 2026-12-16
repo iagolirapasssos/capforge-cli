@@ -10,6 +10,7 @@ import 'package:rush/src/commands/build/build.dart';
 import 'package:rush/src/commands/clean.dart';
 import 'package:rush/src/commands/create/create.dart';
 import 'package:rush/src/commands/deps/deps.dart';
+import 'package:rush/src/commands/ios.dart';
 import 'package:rush/src/commands/migrate/migrate.dart';
 import 'package:rush/src/commands/upgrade/upgrade.dart';
 import 'package:rush/src/services/logger.dart';
@@ -17,8 +18,8 @@ import 'package:rush/src/version.dart';
 
 class RushCommandRunner extends CommandRunner<int> {
   RushCommandRunner()
-      : super('rush',
-            'Rush is a fast and feature rich extension builder for MIT App Inventor 2.') {
+      : super('capforge',
+            'CapForge CLI builds App Inventor extensions for Android and iOS. It is based on Rush.') {
     argParser
       ..addFlag(
         'verbose',
@@ -58,6 +59,7 @@ class RushCommandRunner extends CommandRunner<int> {
     addCommand(AgentsCommand());
     addCommand(BuildCommand());
     addCommand(CleanCommand());
+    addCommand(IosCommand());
     addCommand(CreateCommand());
     addCommand(DepsCommand());
     addCommand(MigrateCommand());

@@ -8,7 +8,7 @@ import 'package:test/test.dart';
 void main() {
   late Directory rushHome;
   late String archive;
-  final exe = Platform.isWindows ? 'rush.exe' : 'rush';
+  final exe = Platform.isWindows ? 'capforge.exe' : 'rush';
 
   setUp(() async {
     rushHome = await Directory.systemTemp.createTemp('rush-upgrade-');

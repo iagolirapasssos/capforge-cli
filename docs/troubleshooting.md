@@ -14,7 +14,7 @@ or newer, and point `JAVA_HOME` to it.
 **`Could not find Rush data directory at …`.** The directory has no `libs`: `RUSH_HOME` (if set)
 points to the wrong directory, or Rush's install is incomplete. Re-run the installer.
 
-**`App Inventor runtime v206 is not installed.`** Run `rush deps sync --dev-deps`.
+**`App Inventor runtime v206 is not installed.`** Run `capforge deps sync --dev-deps`.
 
 **`Downloading … stalled`.** A download made no progress for 30 seconds. Check your
 connection and run the command again.
@@ -49,7 +49,7 @@ library that provides it to `dependencies`, or, if that code never runs, add `-d
 rules for it to `src/proguard-rules.pro`. See [Optimizing](building.md#optimizing).
 
 **`src/proguard-rules.pro sets -repackageclasses`.** Rush moves optimized classes under
-the extension's package itself. Remove the rule, or run `rush migrate`.
+the extension's package itself. Remove the rule, or run `capforge migrate`.
 
 **`… is listed in rush.yml but doesn't exist`.** A file listed under `assets` or
 `dependencies` in `rush.yml` is missing from the `assets` or `deps` directory.

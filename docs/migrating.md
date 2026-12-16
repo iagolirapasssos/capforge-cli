@@ -2,12 +2,12 @@
 
 Rush 2 can't build Rush 1 projects as they are: `rush.yml` has a new format, and
 extensions are declared with `@Extension` instead of `@DesignerComponent` and
-`@SimpleObject`. `rush migrate` converts a project in place, so commit or back it up
+`@SimpleObject`. `capforge migrate` converts a project in place, so commit or back it up
 first:
 
 ```sh
 cd my-old-extension
-rush migrate
+capforge migrate
 ```
 
 ## What it converts
@@ -34,12 +34,12 @@ It then syncs the dependencies.
   them once `@Extension` is in place.
 - **Other extension classes.** Only the class named after the project gets `@Extension`.
   Annotate any others, and keep them all in one package.
-- **Optimization.** `release.optimize` isn't migrated: pass `--optimize` to `rush build`.
+- **Optimization.** `release.optimize` isn't migrated: pass `--optimize` to `capforge build`.
 - **Dropdowns.** Enums used as dropdowns must be in a directory named `helpers`. See
   [Dropdowns](writing-extensions.md#dropdowns).
 
 Then build, and check the result in App Inventor:
 
 ```sh
-rush build
+capforge build
 ```

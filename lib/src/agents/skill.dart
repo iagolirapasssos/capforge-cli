@@ -14,11 +14,11 @@ This project is an MIT App Inventor extension built with Rush {version}. Rush co
 ## Workflow
 
 1. Change the code.
-2. Run `rush build`. Fix every error before continuing. Errors name the file and line, or the exact fix.
+2. Run `capforge build`. Fix every error before continuing. Errors name the file and line, or the exact fix.
 3. Read `out/<package>.md`. It lists the blocks App Inventor will show: names, parameters, types and descriptions. Check that they match what was asked.
 4. Report what can't be checked without App Inventor: what the blocks do at runtime. Tell the user how to test it. Extensions that ship AARs (see Dependencies and Resources) must be tested in a built app, because the AI Companion can't load AARs.
 
-Never edit `.rush/` or `out/`: Rush generates them. `rush clean` deletes `.rush/` when a build behaves strangely.
+Never edit `.rush/` or `out/`: Rush generates them. `capforge clean` deletes `.rush/` when a build behaves strangely.
 
 ## Project layout
 
@@ -27,7 +27,7 @@ Never edit `.rush/` or `out/`: Rush generates them. `rush clean` deletes `.rush/
 | `rush.yml` | Version, `min_sdk`, dependencies, assets |
 | `src/` | Java and Kotlin sources, in the extension's package |
 | `src/AndroidManifest.xml` | Permissions, services, activities and other manifest entries |
-| `src/proguard-rules.pro` | Rules for `rush build --optimize` |
+| `src/proguard-rules.pro` | Rules for `capforge build --optimize` |
 | `assets/` | The icon and files the extension ships |
 | `deps/` | Local JAR and AAR libraries |
 | `res/` | Android resources (optional) |
@@ -265,7 +265,7 @@ repositories:
 - App Inventor always provides its runtime, Kawa and 2018-era AndroidX (appcompat 1.0.0, core 1.9.0, fragment 1.0.0, lifecycle 2.0.0…). These versions always win. Rush warns when a dependency needs a newer one; such libraries may fail at runtime. Jetpack Compose can't work. Missing `androidx.annotation` classes are compile-time only: `-dontwarn androidx.annotation.**`.
 - Libraries are private by default: Rush renames them into the extension's package (code, and AARs' resources, manifests and file names), so copies in other extensions, App Inventor or Kodular can't clash. Intent actions and categories keep their value. Extensions that ship AARs don't work in the AI Companion.
 - Kotlin projects need `org.jetbrains.kotlin:kotlin-stdlib:<version>` in `dependencies` and the compiler version in `kotlin.compiler_version`.
-- `rush deps tree` shows what was resolved, where each library goes and why. `libraries` places a library (`group:artifact` or file name) as `shared` (shipped unchanged as an AAR, for objects that pass between extensions), `provided` or `exclude`; unplaced libraries are `private`. AARs with assets or JARs in `libs/` can't be private: the build error names the `shared` entry to add. Native code finds some classes by their original names: for an AAR with `.so` files, the build error lists the packages to keep under `original_names` in `rush.yml`.
+- `capforge deps tree` shows what was resolved, where each library goes and why. `libraries` places a library (`group:artifact` or file name) as `shared` (shipped unchanged as an AAR, for objects that pass between extensions), `provided` or `exclude`; unplaced libraries are `private`. AARs with assets or JARs in `libs/` can't be private: the build error names the `shared` entry to add. Native code finds some classes by their original names: for an AAR with `.so` files, the build error lists the packages to keep under `original_names` in `rush.yml`.
 
 ## Resources
 
@@ -283,7 +283,7 @@ Layouts, drawables, strings and colors go in `res/`, laid out as in Android. Use
 
 ## Optimizing
 
-`rush build --optimize` shrinks and obfuscates with R8 (in ProGuard compatibility mode) and writes `out/<package>.mapping.txt`. Rush moves optimized classes under `<package>.repacked` itself, so never set `-repackageclasses`. A `Missing class` error means shipped code uses a class nothing ships: add its library to `dependencies`, or `-dontwarn` it if that code never runs. Add `-keep` rules to `src/proguard-rules.pro` for classes reached by reflection.
+`capforge build --optimize` shrinks and obfuscates with R8 (in ProGuard compatibility mode) and writes `out/<package>.mapping.txt`. Rush moves optimized classes under `<package>.repacked` itself, so never set `-repackageclasses`. A `Missing class` error means shipped code uses a class nothing ships: add its library to `dependencies`, or `-dontwarn` it if that code never runs. Add `-keep` rules to `src/proguard-rules.pro` for classes reached by reflection.
 
 ## Fixing common errors
 
@@ -300,7 +300,7 @@ Layouts, drawables, strings and colors go in `res/`, laid out as in Android. Use
 
 ## Reference
 
-The full documentation for this Rush version: https://github.com/shreyashsaitwal/rush-cli/tree/v{version}/docs
+The full documentation for this Rush version: https://github.com/iagolirapasssos/capforge-cli/tree/v{version}/docs
 
 App Inventor's guides for component authors: https://ai2.appinventor.mit.edu/reference/other/extensions.html and How to Add a Component (https://docs.google.com/document/d/1xk9dMfczvjbbwD-wMsr-ffqkTlE3ga0ocCE1KOb2wvw/edit). Rush replaces their build steps.
 ''';

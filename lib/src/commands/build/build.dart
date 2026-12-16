@@ -180,7 +180,7 @@ class BuildCommand extends Command<int> {
       throw Exception();
     }
     for (final key in config.deprecatedKeys) {
-      _lgr.warn('`$key` in rush.yml is deprecated. Run `rush migrate` to '
+      _lgr.warn('`$key` in rush.yml is deprecated. Run `capforge migrate` to '
           'move its libraries to `dependencies`, placed as provided under '
           '`libraries`.');
     }

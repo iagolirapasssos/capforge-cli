@@ -7,7 +7,7 @@ App Inventor's runtime installed, so the extension builds without installing any
 ## GitHub Codespaces
 
 Push the project to GitHub, then on its page choose **Code**, **Codespaces**, **Create
-codespace**. VS Code opens in the browser, and `rush build` works in its terminal. Download
+codespace**. VS Code opens in the browser, and `capforge build` works in its terminal. Download
 the AIX from `out/` and import it into App Inventor.
 
 Personal GitHub accounts get [120 core hours a month](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces)
@@ -24,9 +24,9 @@ installed, open the project and choose **Reopen in Container**.
 - Rush, with `RUSH_HOME` at `/usr/local/rush`, and JDK 17.
 - VS Code's Java extensions, set up with App Inventor's runtime and the project's
   dependencies, so code completion works.
-- GitHub Copilot. Its agent mode reads `AGENTS.md` and can run `rush build`.
+- GitHub Copilot. Its agent mode reads `AGENTS.md` and can run `capforge build`.
 
-When the container is created, it runs `rush deps sync` to download the project's
+When the container is created, it runs `capforge deps sync` to download the project's
 dependencies.
 
 ## The Rush feature
@@ -35,7 +35,7 @@ The container gets Rush from the Rush feature, which any dev container can use:
 
 ```json
 "features": {
-  "ghcr.io/shreyashsaitwal/rush-cli/rush:1": {}
+  "ghcr.io/iagolirapasssos/capforge-cli/capforge:1": {}
 }
 ```
 
@@ -51,11 +51,11 @@ It also installs JDK 17 with the
 - The container runs on x86_64 Linux. On Macs with Apple silicon, use Codespaces.
 - It can't run Android apps. Test the extension in App Inventor.
 - `.classpath` and `.idea/libraries/` hold paths on the machine that wrote them, so Rush
-  projects don't commit them: `rush deps sync` and `rush build` write them.
+  projects don't commit them: `capforge deps sync` and `capforge build` write them.
 
 ## Existing projects
 
-`rush agents` adds `.devcontainer/devcontainer.json`, the VS Code project files and the
+`capforge agents` adds `.devcontainer/devcontainer.json`, the VS Code project files and the
 [GitHub Copilot setup](ai-agents.md#where-agents-work) to projects that don't have them,
 and adds `.classpath` and `.idea/libraries/` to `.gitignore`. If they were committed
 before, stop tracking them:

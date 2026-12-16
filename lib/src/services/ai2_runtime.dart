@@ -35,7 +35,7 @@ class Ai2Runtime {
   List<String> get resourceAars {
     if (!hasResources) {
       throw Exception('App Inventor\'s AndroidX resources aren\'t installed. '
-          'Run `rush deps sync`.');
+          'Run `capforge deps sync`.');
     }
     return [
       for (final file in _resourcesIndex.readAsLinesSync())
@@ -100,7 +100,7 @@ class Ai2Runtime {
     if (!isInstalled) {
       _lgr
         ..err('App Inventor runtime $ai2Version is not installed.')
-        ..log('Run `rush deps sync --dev-deps` to install it.', 'help  ');
+        ..log('Run `capforge deps sync --dev-deps` to install it.', 'help  ');
       throw Exception('App Inventor runtime $ai2Version is not installed');
     }
 
