@@ -237,6 +237,7 @@ void main() {
       addTearDown(() => elsewhere.delete(recursive: true));
       final environment = Map.of(Platform.environment)
         ..remove('RUSH_HOME')
+        ..remove('CAPFORGE_HOME')
         ..['XDG_DATA_HOME'] = elsewhere.path
         ..['LOCALAPPDATA'] = elsewhere.path;
       return Process.run(installed.path, ['--no-color', '--version'],
@@ -261,7 +262,7 @@ void main() {
       expect(
           result.output,
           contains(
-              'Could not find Rush data directory at ${home.resolveSymbolicLinksSync()}'));
+              'Could not find the CapForge CLI data directory at ${home.resolveSymbolicLinksSync()}'));
     });
   });
 
