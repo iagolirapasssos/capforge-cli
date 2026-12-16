@@ -169,3 +169,14 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           fail_on_unmatched_files: true
           files: archives/*.zip
+      - uses: actions/checkout@v4
+        if: ${{ !contains(github.ref_name, '-') }}
+        with:
+          path: source
+      - name: Point the major version tag (like v1) at this release
+        if: ${{ !contains(github.ref_name, '-') }}
+        working-directory: source
+        run: |
+          major="${GITHUB_REF_NAME%%.*}"
+          git tag -f "$major" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$major"
