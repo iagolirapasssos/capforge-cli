@@ -39,9 +39,31 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          args=$(cat .capforge-web/args 2>/dev/null || true)
+          opts=" $(tr '\\n' ' ' < .capforge-web/options 2>/dev/null || true) "
           rm -rf .capforge-web
-          capforge build $args 2>&1 | tee build.log
+          has() { case "$opts" in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+          v=""
+          if has verbose; then v="-v"; fi
+          run() { echo "> capforge $*"; capforge $v "$@"; }
+          {
+            set -e
+            if [ -f deps/urls.txt ]; then
+              while read -r name url _; do
+                case "$name" in ''|'#'*) continue ;; esac
+                case "$name" in */*|.*) echo "Skipping $name: not a file name"; continue ;; esac
+                case "$url" in https://*) ;; *) echo "Skipping $name: its address must start with https://"; continue ;; esac
+                if [ ! -f "deps/$name" ]; then
+                  echo "> download deps/$name"
+                  curl -fsSL --retry 2 -o "deps/$name" "$url" || { echo "error: could not download $url"; exit 1; }
+                fi
+              done < deps/urls.txt
+            fi
+            if has clean; then run clean; fi
+            if has force; then run deps sync --force; elif has sync; then run deps sync; fi
+            if has optimize; then run build --optimize; else run build; fi
+            if has tree; then run deps tree; fi
+            if has ios; then run ios; fi
+          } 2>&1 | tee build.log
       - name: Publish result
         if: always()
         shell: bash
@@ -53,6 +75,7 @@ jobs:
           result="$RUNNER_TEMP/result"
           mkdir -p "$result/out"
           if [ -d out ]; then cp -R out/. "$result/out/"; fi
+          if [ -d ios ]; then cp -R ios "$result/"; fi
           if [ -f build.log ]; then cp build.log "$result/"; else echo "The build did not start. See the workflow run." > "$result/build.log"; fi
           version=$( (capforge --version 2>/dev/null || true) | grep -Eo '[0-9]+\\.[0-9]+\\.[0-9]+' | head -1)
           printf '{"outcome":"%s","cli":"%s","run":"%s"}\\n' "$OUTCOME" "$version" "$GITHUB_RUN_ID" > "$result/status.json"
@@ -185,7 +208,7 @@ export class Builder {
    * Commits the project to build/<id>, which starts the workflow.
    * @param {Record<string, string|Uint8Array>} files
    */
-  async start(files, { optimize = false, cliVersion = 'latest', onLog = () => {} } = {}) {
+  async start(files, { options = 'sync\n', cliVersion = 'latest', onLog = () => {} } = {}) {
     await this.ensureRepo(onLog);
     const id = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 7);
     onLog('upload');
@@ -201,7 +224,7 @@ export class Builder {
       }
     }
     tree.push({ path: '.github/workflows/capforge-build.yml', mode: '100644', type: 'blob', content: buildWorkflow(cliVersion) });
-    tree.push({ path: '.capforge-web/args', mode: '100644', type: 'blob', content: optimize ? '--optimize\n' : '\n' });
+    tree.push({ path: '.capforge-web/options', mode: '100644', type: 'blob', content: options });
     const t = await this.api('POST', `/repos/${this.slug}/git/trees`, { tree }, { retry: 5 });
     const commit = await this.api('POST', `/repos/${this.slug}/git/commits`, {
       message: `Build ${id}`,
@@ -254,7 +277,7 @@ export class Builder {
     onProgress({ stage: 'download', run });
     const result = await this.readResult(id);
     if (!result) {
-      return { outcome: run.conclusion || 'failure', log: '', outputs: [], run, missing: true };
+      return { outcome: run.conclusion || 'failure', log: '', outputs: [], generated: [], run, missing: true };
     }
     return { ...result, run };
   }
@@ -273,13 +296,15 @@ export class Builder {
     let status = {};
     let log = '';
     const outputs = [];
+    const generated = [];
     for (const e of tree.tree) {
       if (e.type !== 'blob') continue;
       if (e.path === 'status.json') status = JSON.parse(dec.decode(await blob(e.sha)));
       else if (e.path === 'build.log') log = dec.decode(await blob(e.sha));
       else if (e.path.startsWith('out/')) outputs.push({ name: e.path.slice(4), bytes: await blob(e.sha) });
+      else if (/^ios\/[^/]+\.swift$/.test(e.path)) generated.push({ path: e.path, bytes: await blob(e.sha) });
     }
-    return { outcome: status.outcome || 'failure', cli: status.cli || '', log, outputs };
+    return { outcome: status.outcome || 'failure', cli: status.cli || '', log, outputs, generated };
   }
 
   /** Deletes the branches of a build. */

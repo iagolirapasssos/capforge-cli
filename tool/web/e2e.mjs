@@ -132,6 +132,45 @@ for (const p of ['capforge.yml', 'assets/icon.png', 'ios/Teste.swift', 'src/Andr
 }
 await shot('08-new-project-open');
 
+// External libraries: Maven (pasted as a Gradle line), a file in deps/, scopes and removal.
+const cfg = () => text('capforge.yml');
+await page.locator('.panel-section', { hasText: 'Libraries' }).locator('button', { hasText: 'Add library' }).click();
+await page.waitForSelector('.modal .seg');
+await page.fill('.modal input >> nth=0', "implementation 'com.squareup.okio:okio:3.9.0'");
+await page.fill('.modal input >> nth=1', 'https://jitpack.io');
+await shot('08b-add-library');
+await page.locator('.modal-foot .btn.primary').click();
+await page.waitForTimeout(300);
+check((await cfg()).includes('\ndependencies:\n- com.squareup.okio:okio:3.9.0'), 'a Maven library joins dependencies:');
+check((await cfg()).includes('\nrepositories:\n- https://jitpack.io'), 'its repository joins repositories:');
+check(await page.locator('.lib-item').count() === 1, 'the panel lists the library');
+await page.locator('.lib-item select').first().selectOption('provided');
+await page.waitForTimeout(200);
+check((await cfg()).includes('\nlibraries:\n  com.squareup.okio:okio: provided'), 'the scope goes under libraries:');
+await page.evaluate(() => window.capforge.addFiles([{ rel: 'local-lib.jar', file: new File([new Uint8Array([80, 75, 3, 4])], 'local-lib.jar') }], 'deps'));
+await page.waitForTimeout(300);
+check((await cfg()).includes('- local-lib.jar'), 'a JAR added to deps/ is linked on its own');
+check(await page.locator('.lib-item').count() === 2, 'the panel lists both libraries');
+await shot('08c-libraries');
+await page.locator('.lib-item', { hasText: 'okio' }).locator('button').click();
+await page.locator('.modal .btn.danger').click();
+await page.waitForTimeout(300);
+check(!(await cfg()).includes('okio'), 'removing a library takes it out of capforge.yml');
+check((await page.textContent('#problemCount')) === '0', 'libraries leave no problems');
+
+// Build options, with the same commands as the terminal.
+await page.click('#btnBuildOpts');
+await page.waitForSelector('.modal .build-opts');
+check((await page.textContent('.modal .cmd-preview')).includes('capforge deps sync\ncapforge build'), 'build syncs dependencies by default');
+await page.locator('.modal .build-opts input[data-opt="optimize"]').check();
+await page.locator('.modal .build-opts input[data-opt="tree"]').check();
+check((await page.textContent('.modal .cmd-preview')).includes('capforge build --optimize\ncapforge deps tree'), 'options change the commands');
+await shot('08d-build-options');
+await page.keyboard.press('Escape');
+check(await page.evaluate(() => window.capforge.S.settings.buildOpts.optimize === true), 'build options are saved');
+await page.locator('.panel-section input[data-opt="optimize"]').uncheck();
+await page.locator('.panel-section input[data-opt="tree"]').uncheck();
+
 // Search
 await page.click('.side-tab[data-side="search"]');
 await page.fill('#searchInput', 'SimpleFunction');

@@ -307,3 +307,28 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 .token-perms ul{margin:6px 0 0;padding-left:18px;line-height:1.45}
 .token-perms li{margin-bottom:4px}
 .out-studio{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;color:var(--text-2);font-size:13px}
+
+/* Build button with its options */
+.split { display: inline-flex; }
+.split > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split > .split-more { border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 0 6px; margin-left: 1px; }
+
+/* Libraries */
+.lib-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.lib-item .ms { color: var(--text-3); }
+.lib-item.bad .ms:first-child { color: var(--err); }
+.lib-text { min-width: 0; }
+.lib-name { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
+.lib-item .hint { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-item select { width: auto; padding: 3px 6px; font-size: 12px; height: 28px; }
+.lib-search { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.lib-err { min-height: 18px; margin-top: 6px; }
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 10px; margin-bottom: 14px; }
+.seg-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-2); cursor: pointer; font-weight: 600; font-size: 13px; }
+.seg-btn.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+/* Build options */
+.build-opts .check.opt { align-items: flex-start; margin-bottom: 8px; }
+.build-opts .check.opt input { margin-top: 2px; flex-shrink: 0; }
+.build-opts .opt-hint { display: block; font-size: 12px; margin-top: 2px; }
+.cmd-preview { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-all; }

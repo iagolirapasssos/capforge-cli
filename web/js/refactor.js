@@ -387,8 +387,10 @@ export function checkProject(project, t) {
     for (const a of yamlList(cfg, 'assets')) {
       if (files['assets/' + a] === undefined) problems.push({ level: 'error', path: configPath(project), text: t('pNoAsset', a) });
     }
+    const urls = files['deps/urls.txt'] || '';
     for (const d of yamlList(cfg, 'dependencies')) {
-      if (/\.(jar|aar)$/i.test(d) && !d.includes(':') && files['deps/' + d] === undefined) {
+      const later = new RegExp(`^\\s*${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+https://`, 'm').test(urls);
+      if (/\.(jar|aar)$/i.test(d) && !d.includes(':') && files['deps/' + d] === undefined && !later) {
         problems.push({ level: 'error', path: configPath(project), text: t('pNoDep', d) });
       }
     }

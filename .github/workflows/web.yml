@@ -59,6 +59,27 @@ jobs:
           name: example-extensions
           path: aix/
 
+  web-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ./
+      - name: Write a project with Maven and web address libraries
+        run: node tool/web/web_build_project.mjs "$RUNNER_TEMP/web/proj"
+      - name: Run the editor's build step with every build option
+        working-directory: ${{ runner.temp }}/web/proj
+        shell: bash
+        run: |
+          bash -eo pipefail ../web-build-step.sh
+          test -f deps/commons-lang3-3.17.0.jar
+          ls -la out
+          ls out/*.aix
+          grep -q "capforge deps tree" build.log
+          grep -q "capforge deps sync --force" build.log
+
   browser:
     runs-on: ubuntu-24.04
     steps:

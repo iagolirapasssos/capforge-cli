@@ -7,6 +7,7 @@ import { newProjectFiles, packageFor, pascalCase, swiftSource, javaSource, kotli
 import { CLI_VERSION } from './templates-data.js';
 import { exampleList, exampleFiles } from './examples.js';
 import { Builder, GitHubError, TOKEN_URL } from './github.js';
+import * as L from './libraries.js';
 
 export const DONATE_URL = 'https://buy.stripe.com/14A8wO2Efb9teHd2JK04802';
 export const STUDIO_URL = 'https://iagolirapasssos.github.io/capforge-studio/';
@@ -33,6 +34,14 @@ const S = {
 };
 
 function loadSettings() {
+  const s = readSettings();
+  // The optimize setting moved into the build options.
+  if (!s.buildOpts) s.buildOpts = { optimize: !!s.optimize };
+  delete s.optimize;
+  return s;
+}
+
+function readSettings() {
   try {
     return { repo: 'capforge-builds', cliVersion: CLI_VERSION, optimize: false, panel: true, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
   } catch (e) {
@@ -1040,6 +1049,18 @@ function movePathCommand(from, to, isDir) {
     S.project.dirs = (S.project.dirs || []).map((d) => (d === from || d.startsWith(from + '/') ? to + d.slice(from.length) : d));
     if (S.selected === from) S.selected = to;
   }
+  // Libraries follow their files in and out of deps/.
+  const cfgPath = R.configPath(S.project);
+  const isLib = (p) => /^deps\/[^/]+\.(jar|aar)$/i.test(p);
+  if (cfgPath && !isDir && isLib(from) && isLib(to)) {
+    if (L.renameLibraryFile(S.project, cfgPath, R.baseName(from), R.baseName(to))) summary.edited = [...(summary.edited || []), cfgPath];
+  } else if (cfgPath && !isDir && isLib(from)) {
+    L.removeLibrary(S.project, cfgPath, R.baseName(from), { keepFile: true });
+    summary.edited = [...(summary.edited || []), cfgPath];
+  } else if (cfgPath && !isDir && isLib(to)) {
+    S.project.files[cfgPath] = L.addListItems(S.project.files[cfgPath], 'dependencies', [R.baseName(to)]);
+    summary.edited = [...(summary.edited || []), cfgPath];
+  }
   let what = t('movedTo', R.baseName(from), to);
   if (summary.renamedPackage) what = t('pkgRenamed', summary.renamedPackage[0], summary.renamedPackage[1]);
   const newPkg = R.manifestPackage(S.project);
@@ -1111,6 +1132,7 @@ async function deletePath(node) {
     delete S.project.files[p];
     S.docs.delete(p);
   }
+  const unlinked = unlinkDepsFiles(files);
   if (node.dir) S.project.dirs = (S.project.dirs || []).filter((d) => d !== node.path && !d.startsWith(node.path + '/'));
   else {
     // Keep the folder visible when its last file goes.
@@ -1125,7 +1147,7 @@ async function deletePath(node) {
   }
   touch();
   renderAll();
-  toast(t('deleted', node.path), { icon: 'delete', action: { label: t('undo'), run: () => restore(snap) } });
+  toast(t('deleted', node.path) + (unlinked.length ? ' · ' + t('libUnlinked', unlinked.join(', ')) : ''), { icon: 'delete', action: { label: t('undo'), run: () => restore(snap) } });
 }
 
 function createSwift(cls) {
@@ -1183,8 +1205,32 @@ async function addFiles(entries, dir) {
   touch();
   renderAll();
   if (S.active) showDoc(S.active);
-  toast(t('nAdded', n), { kind: 'ok' });
+  const linked = linkDepsFiles(entries.map((e) => base + e.rel));
+  toast(linked.length ? t('nAddedLinked', n, linked.join(', ')) : t('nAdded', n), { kind: 'ok', icon: linked.length ? 'library_add' : undefined });
   maybeSuggestDeclare(entries.map((e) => base + e.rel));
+}
+
+/** Lists new JARs and AARs of deps/ as dependencies. Returns their names. */
+function linkDepsFiles(paths) {
+  const cfgPath = R.configPath(S.project);
+  if (!cfgPath) return [];
+  const have = L.listItems(S.project.files[cfgPath], 'dependencies');
+  const names = paths.filter((p) => /^deps\/[^/]+\.(jar|aar)$/i.test(p)).map((p) => R.baseName(p)).filter((d) => !have.includes(d));
+  if (!names.length) return [];
+  S.project.files[cfgPath] = L.addListItems(S.project.files[cfgPath], 'dependencies', names);
+  refreshFiles([cfgPath]);
+  return names;
+}
+
+/** Takes JARs and AARs that left deps/ out of the dependencies. */
+function unlinkDepsFiles(paths) {
+  const cfgPath = R.configPath(S.project);
+  if (!cfgPath) return [];
+  const have = L.listItems(S.project.files[cfgPath], 'dependencies');
+  const names = paths.filter((p) => /^deps\/[^/]+\.(jar|aar)$/i.test(p)).map((p) => R.baseName(p)).filter((d) => have.includes(d));
+  for (const d of names) L.removeLibrary(S.project, cfgPath, d, { keepFile: true });
+  if (names.length) refreshFiles([cfgPath, L.URLS_FILE]);
+  return names;
 }
 
 /** Offers to list new assets and dependencies in the config file. */
@@ -1194,8 +1240,7 @@ function maybeSuggestDeclare(paths) {
   const cfg = S.project.files[cfgPath];
   const assets = paths.filter((p) => p.startsWith('assets/') && p.split('/').length === 2 && p !== 'assets/icon.png')
     .map((p) => R.baseName(p)).filter((a) => !R.yamlList(cfg, 'assets').includes(a));
-  const deps = paths.filter((p) => /^deps\/[^/]+\.(jar|aar)$/i.test(p)).map((p) => R.baseName(p))
-    .filter((d) => !R.yamlList(cfg, 'dependencies').includes(d));
+  const deps = []; // JARs and AARs in deps/ are linked on their own (linkDepsFiles).
   if (!assets.length && !deps.length) return;
   toast(t('declareQ', [...assets, ...deps].join(', '), cfgPath), {
     icon: 'playlist_add', timeout: 12000,
@@ -1581,6 +1626,7 @@ function renderPanel() {
         }, icon('drive_file_rename_outline'), t('convertYml')));
     }
     body.append(sec);
+    body.append(librariesSection(cfgPath));
   }
 
   // Extensions
@@ -1613,9 +1659,300 @@ function renderPanel() {
       b.url ? h('a', { href: b.url, target: '_blank', rel: 'noopener', title: t('openRun') }, icon('open_in_new', 'small')) : null));
   }
   if (!(p.builds || []).length) hist.append(h('div', { class: 'hint', text: t('noBuilds') }));
+  body.append(section('build_circle', t('buildOptions'), buildOptionsForm({ compact: true })));
   body.append(section('history', t('builds'), hist));
   body.append(h('a', { class: 'btn', href: STUDIO_URL, target: '_blank', rel: 'noopener', title: t('studioAbout'), style: { width: '100%', justifyContent: 'center', marginBottom: '8px' } }, icon('phone_android'), t('testIt')));
   body.append(h('a', { class: 'btn ghost', href: DONATE_URL, target: '_blank', rel: 'noopener', style: { width: '100%', justifyContent: 'center' } }, icon('volunteer_activism'), t('donate')));
+}
+
+// ---------------------------------------------------------------- external libraries
+
+/** Brings open documents, tabs and the tree in line after files changed in code. */
+function refreshFiles(paths) {
+  for (const p of paths) {
+    const doc = S.docs.get(p);
+    const v = S.project.files[p];
+    if (doc && typeof v === 'string') {
+      S.applying = true;
+      updateDocText(doc, v);
+      S.applying = false;
+    } else if (doc) S.docs.delete(p);
+    if (p.startsWith('deps/')) S.expanded.add('deps');
+  }
+  S.open = S.open.filter((p) => S.project.files[p] !== undefined);
+  if (S.active && S.project.files[S.active] === undefined) {
+    S.active = S.open[0] || null;
+    if (S.active) showDoc(S.active);
+    else showWelcome();
+  }
+  touch();
+  renderAll();
+}
+
+function libConfig() {
+  const cfgPath = R.configPath(S.project);
+  if (!cfgPath) toast(t('pNoConfig'), { kind: 'err' });
+  return cfgPath;
+}
+
+/** Reads a coordinate typed or pasted in any common form: Gradle, Maven XML or plain. */
+function parseCoordinate(text) {
+  const s = String(text || '').trim();
+  const xml = (tag) => (new RegExp(`<${tag}>\\s*([^<\\s]+)\\s*</${tag}>`).exec(s) || [])[1];
+  if (/<artifactId>/.test(s)) {
+    const g = xml('groupId');
+    const a = xml('artifactId');
+    const v = xml('version');
+    return g && a && v ? `${g}:${a}:${v}` : s;
+  }
+  const quoted = /['"]([^'"\s]+:[^'"\s]+:[^'"\s]+)['"]/.exec(s);
+  if (quoted) return quoted[1].replace(/@(aar|jar)$/, '');
+  return s.replace(/@(aar|jar)$/, '');
+}
+
+const KIND_ICON = { maven: 'deployed_code', url: 'link', file: 'draft' };
+
+function addLibraryCommand(lib, { quiet = false } = {}) {
+  const cfgPath = libConfig();
+  if (!cfgPath) return false;
+  const snap = snapshot();
+  const changed = L.addLibrary(S.project, cfgPath, lib);
+  refreshFiles(changed);
+  if (!quiet) {
+    toast(t('libAdded', lib.dep, cfgPath), {
+      icon: 'library_add', kind: 'ok', timeout: 9000,
+      action: { label: t('undo'), run: () => restore(snap) },
+    });
+  }
+  return true;
+}
+
+async function removeLibraryCommand(dep) {
+  const cfgPath = libConfig();
+  if (!cfgPath) return;
+  const ok = await confirmBox(t('libRemoveQ', dep), { ok: t('delete'), danger: true, title: t('libRemove') });
+  if (!ok) return;
+  const snap = snapshot();
+  const changed = L.removeLibrary(S.project, cfgPath, dep);
+  refreshFiles(changed);
+  toast(t('libRemoved', dep), { icon: 'delete', action: { label: t('undo'), run: () => restore(snap) } });
+}
+
+function setScopeCommand(dep, scope) {
+  const cfgPath = libConfig();
+  if (!cfgPath) return;
+  L.setScope(S.project, cfgPath, dep, scope);
+  refreshFiles([cfgPath]);
+}
+
+function scopeSelect(value, onChange) {
+  const sel = h('select', { class: 'select input', title: t('libScopeHint') });
+  for (const s of L.SCOPES) sel.append(h('option', { value: s, text: t('scope_' + s), selected: s === value }));
+  sel.addEventListener('change', () => onChange(sel.value));
+  return sel;
+}
+
+/** The Libraries section of the project panel. */
+function librariesSection(cfgPath) {
+  const libs = L.libraries(S.project, cfgPath);
+  const list = h('div', { class: 'libs' });
+  for (const lib of libs) {
+    const missing = lib.kind === 'file' && !lib.present;
+    const sub = lib.kind === 'url' ? (lib.present ? t('libFromUrlHere') : t('libFromUrlLater'))
+      : lib.kind === 'file' ? (missing ? t('libMissingFile') : 'deps/' + lib.dep) : t('kind_maven');
+    const row = h('div', { class: 'lib-item' + (missing ? ' bad' : ''), title: lib.url || lib.dep },
+      icon(missing ? 'error' : KIND_ICON[lib.kind], 'small'),
+      h('div', { class: 'grow lib-text' }, h('div', { class: 'lib-name', text: lib.dep }), h('div', { class: 'hint', text: sub })),
+      scopeSelect(lib.scope, (v) => setScopeCommand(lib.dep, v)),
+      h('button', { class: 'icon-btn sm', title: t('libRemove'), onclick: () => removeLibraryCommand(lib.dep) }, icon('delete')));
+    if (lib.kind === 'file' && lib.present) {
+      row.querySelector('.lib-name').addEventListener('click', () => {
+        S.selected = 'deps/' + lib.dep;
+        S.expanded.add('deps');
+        renderTree();
+        scrollToNode('deps/' + lib.dep);
+      });
+    }
+    list.append(row);
+  }
+  if (!libs.length) list.append(h('div', { class: 'hint', text: t('libNone') }));
+  return section('library_books', t('libraries'), list,
+    h('button', { class: 'btn', style: { marginTop: '8px' }, onclick: () => libraryDialog() }, icon('library_add'), t('addLibrary')));
+}
+
+async function fetchLibrary(url) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const res = await fetch(url, { signal: ctl.signal, mode: 'cors', credentials: 'omit' });
+    if (!res.ok) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    // JARs and AARs are zip files.
+    return bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4b ? bytes : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Adds a library by Maven coordinate, web address or file. */
+function libraryDialog(tab = 'maven') {
+  const cfgPath = libConfig();
+  if (!cfgPath) return;
+  const deps = L.listItems(S.project.files[cfgPath], 'dependencies');
+  let current = tab;
+  const err = h('div', { class: 'hint lib-err' });
+  const fail = (text) => {
+    err.textContent = text;
+    err.style.color = 'var(--err)';
+  };
+  let scope = 'private';
+  const scopeBox = h('div', { class: 'field' }, h('label', { text: t('libScope') }),
+    scopeSelect(scope, (v) => { scope = v; scopeHint.textContent = t('scopeHint_' + v); }));
+  const scopeHint = h('div', { class: 'hint', text: t('scopeHint_private') });
+  scopeBox.append(scopeHint);
+
+  // Maven
+  const coord = h('input', { class: 'input mono', placeholder: 'com.google.code.gson:gson:2.13.1', spellcheck: 'false', autocomplete: 'off' });
+  const repo = h('input', { class: 'input mono', placeholder: 'https://jitpack.io', spellcheck: 'false', autocomplete: 'off' });
+  const search = h('a', { href: 'https://central.sonatype.com/', target: '_blank', rel: 'noopener', class: 'lib-search' }, icon('travel_explore', 'small'), t('libSearch'));
+  coord.addEventListener('input', () => {
+    const q = coord.value.trim().split(':').slice(0, 2).join(' ');
+    search.href = 'https://central.sonatype.com/search?q=' + encodeURIComponent(q);
+  });
+  const mavenPane = h('div', {},
+    h('div', { class: 'field' }, h('label', { text: t('libCoordinate') }), coord, h('div', { class: 'hint', text: t('libCoordHint') })),
+    search,
+    h('div', { class: 'field', style: { marginTop: '12px' } }, h('label', { text: t('libRepo') }), repo, h('div', { class: 'hint', text: t('libRepoHint') })));
+
+  // Web address
+  const url = h('input', { class: 'input mono', placeholder: 'https://example.com/libs/my-library-1.0.jar', spellcheck: 'false', autocomplete: 'off' });
+  const urlName = h('input', { class: 'input mono', placeholder: 'my-library-1.0.jar', spellcheck: 'false', autocomplete: 'off' });
+  url.addEventListener('input', () => {
+    const n = L.fileNameFromUrl(url.value.trim());
+    if (n) urlName.value = n;
+  });
+  const urlPane = h('div', {},
+    h('div', { class: 'field' }, h('label', { text: t('libUrl') }), url, h('div', { class: 'hint', text: t('libUrlHint') })),
+    h('div', { class: 'field' }, h('label', { text: t('libFileName') }), urlName));
+
+  // File from the computer
+  const picked = [];
+  const pickedList = h('div', { class: 'hint' });
+  const fileIn = h('input', { type: 'file', accept: '.jar,.aar', multiple: true, style: { display: 'none' } });
+  fileIn.addEventListener('change', () => {
+    picked.splice(0, picked.length, ...fileIn.files);
+    pickedList.textContent = picked.map((f) => `${f.name} (${fmtSize(f.size)})`).join(', ');
+  });
+  const filePane = h('div', {},
+    h('button', { class: 'btn', onclick: () => fileIn.click() }, icon('upload_file'), t('libChoose')), fileIn,
+    h('div', { class: 'hint', style: { marginTop: '8px' }, text: t('libFileHint') }), pickedList);
+
+  const panes = { maven: mavenPane, url: urlPane, file: filePane };
+  const tabs = h('div', { class: 'seg' });
+  for (const [id, ic] of [['maven', 'deployed_code'], ['url', 'link'], ['file', 'upload_file']]) {
+    const b = h('button', { class: 'seg-btn' + (id === current ? ' on' : ''), 'data-tab': id }, icon(ic, 'small'), t('libTab_' + id));
+    b.addEventListener('click', () => {
+      current = id;
+      for (const x of tabs.children) x.classList.toggle('on', x.dataset.tab === id);
+      for (const [k, p] of Object.entries(panes)) p.classList.toggle('hidden', k !== id);
+      err.textContent = '';
+    });
+    tabs.append(b);
+  }
+  for (const [k, p] of Object.entries(panes)) p.classList.toggle('hidden', k !== current);
+
+  const addBtn = h('button', { class: 'btn primary' }, icon('library_add'), t('addLibrary'));
+  addBtn.addEventListener('click', async () => {
+    err.textContent = '';
+    if (current === 'maven') {
+      const dep = parseCoordinate(coord.value);
+      if (!L.validCoordinate(dep)) return fail(t('libBadCoord'));
+      if (deps.includes(dep)) return fail(t('libExists', dep));
+      const r = repo.value.trim();
+      if (r && !L.validUrl(r)) return fail(t('libBadRepo'));
+      addLibraryCommand({ kind: 'maven', dep, scope, repository: r || undefined });
+      m.close();
+    } else if (current === 'url') {
+      const u = url.value.trim();
+      const name = urlName.value.trim();
+      if (!L.validUrl(u)) return fail(t('libBadUrl'));
+      if (!L.validLibFile(name)) return fail(t('libBadFile'));
+      if (deps.includes(name)) return fail(t('libExists', name));
+      addBtn.disabled = true;
+      err.style.color = '';
+      err.textContent = t('libDownloading');
+      const bytes = await fetchLibrary(u);
+      addLibraryCommand({ kind: 'url', dep: name, url: u, bytes: bytes || undefined, scope });
+      toast(bytes ? t('libDownloaded', name, fmtSize(bytes.length)) : t('libDeferred', name), { icon: bytes ? 'download_done' : 'schedule', timeout: 9000 });
+      m.close();
+    } else {
+      if (!picked.length) return fail(t('libPickFirst'));
+      const bad = picked.find((f) => !L.validLibFile(f.name));
+      if (bad) return fail(t('libBadFile') + ' ' + bad.name);
+      const cfg = libConfig();
+      const snap = snapshot();
+      const changed = new Set();
+      for (const f of picked) {
+        const bytes = await readFileBytes(f);
+        for (const p of L.addLibrary(S.project, cfg, { kind: 'file', dep: f.name, bytes, scope })) changed.add(p);
+      }
+      refreshFiles([...changed]);
+      toast(t('libAdded', picked.map((f) => f.name).join(', '), cfg), { icon: 'library_add', kind: 'ok', action: { label: t('undo'), run: () => restore(snap) } });
+      m.close();
+    }
+  });
+  const m = modal({
+    title: t('addLibrary'), icon: 'library_add', wide: true,
+    body: h('div', {}, tabs, mavenPane, urlPane, filePane, h('div', { style: { marginTop: '14px' } }, scopeBox), err),
+    foot: [h('button', { class: 'btn', text: t('cancel'), onclick: () => m.close() }), addBtn],
+  });
+  for (const i of [coord, repo, url, urlName]) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') addBtn.click(); });
+}
+
+// ---------------------------------------------------------------- build options
+
+function currentBuildOptions() {
+  return L.buildOptions(S.settings.buildOpts || {});
+}
+
+function hasUrlDownloads() {
+  if (!S.project) return false;
+  const urls = L.parseUrls(S.project.files[L.URLS_FILE]);
+  return Object.keys(urls).some((n) => S.project.files['deps/' + n] === undefined);
+}
+
+/** Checkboxes for the build options, with the terminal commands they stand for. */
+function buildOptionsForm({ compact = false } = {}) {
+  const opts = currentBuildOptions();
+  const cmd = h('pre', { class: 'cmd-preview' });
+  const showCmd = () => { cmd.textContent = L.buildCommands(currentBuildOptions(), { downloads: hasUrlDownloads() }).join('\n'); };
+  const box = h('div', { class: 'build-opts' });
+  for (const o of L.BUILD_OPTIONS) {
+    const input = h('input', { type: 'checkbox', checked: opts[o.id] });
+    input.addEventListener('change', () => {
+      S.settings.buildOpts = { ...currentBuildOptions(), [o.id]: input.checked };
+      saveSettings();
+      showCmd();
+      for (const other of document.querySelectorAll(`.build-opts input[data-opt="${o.id}"]`)) if (other !== input) other.checked = input.checked;
+    });
+    input.dataset.opt = o.id;
+    box.append(h('label', { class: 'check opt', title: t('optHint_' + o.id) }, input,
+      h('span', {}, h('span', { text: t('opt_' + o.id) }), compact ? null : h('span', { class: 'hint opt-hint', text: t('optHint_' + o.id) }))));
+  }
+  showCmd();
+  box.append(h('div', { class: 'hint', text: t('terminalSame') }), cmd);
+  return box;
+}
+
+function buildOptionsDialog() {
+  const m = modal({
+    title: t('buildOptions'), icon: 'build_circle',
+    body: buildOptionsForm(),
+    foot: [h('button', { class: 'btn', text: t('close'), onclick: () => m.close() }),
+      h('button', { class: 'btn primary', onclick: () => { m.close(); build(); } }, icon('construction'), t('build'))],
+  });
 }
 
 function section(ic, title, ...children) {
@@ -1820,8 +2157,11 @@ async function build() {
     const me = await builder.whoami();
     setUser(me);
     log(t('buildRepo', `${me.login}/${builder.repo}`), 't');
+    const opts = currentBuildOptions();
+    log(t('buildRuns'), 'i');
+    for (const c of L.buildCommands(opts, { downloads: hasUrlDownloads() })) log('  ' + c, 't');
     const started2 = await builder.start(S.project.files, {
-      optimize: !!S.settings.optimize,
+      options: L.optionsFile(opts),
       cliVersion: S.settings.cliVersion || 'latest',
       onLog: (k) => log(t('stage_' + k)),
     });
@@ -1859,6 +2199,19 @@ async function build() {
       outputs: result.outputs.map((o) => ({ name: o.name, size: o.bytes.length })),
     }].slice(-20);
     if (ok) S.project.lastOutputs = result.outputs.map((o) => ({ name: o.name, bytes: o.bytes, time: Date.now() }));
+    if (ok && opts.ios) {
+      const added = [];
+      for (const g of result.generated || []) {
+        if (S.project.files[g.path] !== undefined) continue;
+        S.project.files[g.path] = Store.decodeFile(g.path, g.bytes);
+        added.push(g.path);
+      }
+      if (added.length) {
+        S.expanded.add('ios');
+        log(t('swiftAdded', added.join(', ')), 's');
+        renderTree();
+      }
+    }
     touch();
     renderPanel();
     renderOutputs();
@@ -1963,7 +2316,6 @@ function settingsDialog({ reason } = {}) {
   const show = h('button', { class: 'icon-btn', type: 'button', title: t('show'), onclick: () => { token.type = token.type === 'password' ? 'text' : 'password'; } }, icon('visibility'));
   const repo = h('input', { class: 'input mono', value: S.settings.repo || 'capforge-builds', spellcheck: 'false' });
   const ver = h('input', { class: 'input mono', value: S.settings.cliVersion || CLI_VERSION, spellcheck: 'false' });
-  const opt = h('input', { type: 'checkbox', checked: !!S.settings.optimize });
   const userBox = h('div');
   const check = async () => {
     userBox.innerHTML = '';
@@ -1993,7 +2345,6 @@ function settingsDialog({ reason } = {}) {
     S.settings.token = token.value.trim();
     S.settings.repo = repo.value.trim() || 'capforge-builds';
     S.settings.cliVersion = ver.value.trim() || 'latest';
-    S.settings.optimize = opt.checked;
     saveSettings();
     m.close();
     toast(t('settingsSaved'), { kind: 'ok' });
@@ -2013,7 +2364,7 @@ function settingsDialog({ reason } = {}) {
       h('div', { class: 'row' },
         h('div', { class: 'field' }, h('label', { text: t('buildRepo2') }), repo, h('div', { class: 'hint', text: t('buildRepoHint') })),
         h('div', { class: 'field' }, h('label', { text: t('cliVersion') }), ver)),
-      h('label', { class: 'check' }, opt, h('span', { text: t('optimize') })),
+      h('button', { class: 'btn', style: { marginTop: '4px' }, onclick: () => { m.close(); buildOptionsDialog(); } }, icon('build_circle'), t('buildOptions')),
       h('div', { style: { display: 'flex', gap: '8px', marginTop: '14px', flexWrap: 'wrap' } },
         h('button', { class: 'btn', onclick: () => cleanLeftovers(token.value.trim(), repo.value.trim()) }, icon('cleaning_services'), t('cleanBranches')),
         S.settings.token ? h('button', {
@@ -2187,6 +2538,7 @@ function wire() {
   $('#btnImport').addEventListener('click', () => $('#fileZip').click());
   $('#btnExport').addEventListener('click', () => exportZip());
   $('#btnBuild').addEventListener('click', () => build());
+  $('#btnBuildOpts').addEventListener('click', () => buildOptionsDialog());
   $('#btnCancelBuild').addEventListener('click', () => cancelBuild());
   $('#btnSettings').addEventListener('click', () => settingsDialog());
   $('#btnPanel').addEventListener('click', () => {
@@ -2339,4 +2691,4 @@ start().catch((e) => {
 });
 
 // Exposed for tests and the demo recorder.
-window.capforge = { S, openFile, build, movePathCommand, renamePackageCommand, createProject, exampleFiles, syncActive };
+window.capforge = { S, openFile, build, movePathCommand, renamePackageCommand, createProject, exampleFiles, syncActive, addFiles };
