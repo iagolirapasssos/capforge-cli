@@ -19,8 +19,8 @@ class AgentsCommand extends Command<int> {
   @override
   Future<int> run() async {
     if (!await _fs.configFile.exists()) {
-      _lgr.err('No rush.yml found in ${_fs.cwd}. Run this command inside a '
-          'Rush project.');
+      _lgr.err('No capforge.yml found in ${_fs.cwd}. Run this command inside a '
+          'CapForge CLI project.');
       return 1;
     }
     for (final path in await writeAgentFiles(_fs.cwd)) {

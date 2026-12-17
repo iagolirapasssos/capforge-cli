@@ -24,6 +24,6 @@ resources.
 
 ## Reference
 
-- [rush.yml](configuration.md)
+- [capforge.yml](configuration.md)
 - [Commands](commands.md)
 - [Troubleshooting](troubleshooting.md): error messages and App Inventor's limits.

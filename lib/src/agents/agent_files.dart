@@ -6,12 +6,12 @@ import 'package:rush/src/agents/skill.dart';
 import 'package:rush/src/commands/create/templates/eclipse_files.dart';
 import 'package:rush/src/utils/file_extension.dart';
 
-const _skillPath = '.claude/skills/rush/SKILL.md';
+const _skillPath = '.claude/skills/capforge/SKILL.md';
 
 const _agentsMd = '''
 # Agent instructions
 
-This is an MIT App Inventor extension built with Rush.
+This is an MIT App Inventor extension built with CapForge CLI.
 
 Before changing the extension, read `$_skillPath`.
 It explains how blocks, dropdowns, events, dependencies and resources work,
@@ -33,8 +33,8 @@ and the limits App Inventor imposes.
   to a block.
 - Dropdown enums go in a directory named `helpers`.
 - Fire events on the main thread, never while `Screen.Initialize` runs.
-- Declare every library in `rush.yml`.
-- Don't edit `.rush/` or `out/`: Rush generates them.
+- Declare every library in `capforge.yml`.
+- Don't edit `.capforge/` or `out/`: CapForge CLI generates them.
 
 ## Project notes
 
@@ -45,7 +45,7 @@ const _claudeMd = '@AGENTS.md\n';
 
 const _devcontainerJson = '''
 {
-  "name": "Rush",
+  "name": "CapForge CLI",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
     "ghcr.io/iagolirapasssos/capforge-cli/capforge:1": {}

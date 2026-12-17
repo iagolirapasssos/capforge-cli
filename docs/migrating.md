@@ -1,6 +1,6 @@
 # Migrating from Rush 1
 
-Rush 2 can't build Rush 1 projects as they are: `rush.yml` has a new format, and
+Rush 2 can't build Rush 1 projects as they are: `capforge.yml` has a new format, and
 extensions are declared with `@Extension` instead of `@DesignerComponent` and
 `@SimpleObject`. `capforge migrate` converts a project in place, so commit or back it up
 first:
@@ -12,7 +12,7 @@ capforge migrate
 
 ## What it converts
 
-- **`rush.yml`**: `version.name` becomes `version` (or `version.number` without a name,
+- **`capforge.yml`**: `version.name` becomes `version` (or `version.number` without a name,
   or `1.0.0` when the number was `auto`); `deps` becomes `dependencies`;
   `assets.other` becomes `assets`; `min_sdk`, `homepage` and `license` are kept, while
   `authors` and `desugar`, which Rush 2 ignores, are dropped. JARs and AARs in `deps` that weren't

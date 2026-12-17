@@ -180,17 +180,18 @@ class BuildCommand extends Command<int> {
       throw Exception();
     }
     for (final key in config.deprecatedKeys) {
-      _lgr.warn('`$key` in rush.yml is deprecated. Run `capforge migrate` to '
+      _lgr.warn(
+          '`$key` in capforge.yml is deprecated. Run `capforge migrate` to '
           'move its libraries to `dependencies`, placed as provided under '
           '`libraries`.');
     }
     for (final key in config.ignoredKeys) {
-      _lgr.warn('`$key` in rush.yml has no effect. Remove it.');
+      _lgr.warn('`$key` in capforge.yml has no effect. Remove it.');
     }
     await checkProjectRules();
     final missingFiles = _missingFiles(config);
     for (final path in missingFiles) {
-      _lgr.err('$path is listed in rush.yml but doesn\'t exist');
+      _lgr.err('$path is listed in capforge.yml but doesn\'t exist');
     }
     if (missingFiles.isNotEmpty) {
       throw Exception();

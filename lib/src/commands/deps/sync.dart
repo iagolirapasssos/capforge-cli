@@ -60,7 +60,8 @@ class SyncSubCommand extends Command<int> {
 
     final config = await Config.load(_fs.configFile, _lgr);
     if (config == null && !onlyDevDeps) {
-      _lgr.warn('Not in a Rush project, only dev-dependencies will be synced.');
+      _lgr.warn(
+          'Not in a CapForge CLI project, only dev-dependencies will be synced.');
     }
 
     await GetIt.I.isReady<LibService>();
@@ -114,7 +115,7 @@ class SyncSubCommand extends Command<int> {
         ..stopTask();
     }
 
-    // Exit if this is not a Rush project.
+    // Exit if this is not a CapForge CLI project.
     if (config == null) {
       return 0;
     }

@@ -60,14 +60,16 @@ class UpgradeCommand extends Command<int> {
     argParser
       ..addFlag('force',
           abbr: 'f',
-          help: 'Upgrades Rush even if you\'re using the latest version.')
+          help:
+              'Upgrades CapForge CLI even if you\'re using the latest version.')
       ..addOption('access-token',
           abbr: 't',
           help: 'Your GitHub access token. Normally, you don\'t need this.');
   }
 
   @override
-  String get description => 'Upgrades Rush to the latest available version.';
+  String get description =>
+      'Upgrades CapForge CLI to the latest available version.';
 
   @override
   String get name => 'upgrade';
@@ -87,7 +89,7 @@ class UpgradeCommand extends Command<int> {
     if (latestVersion == 'v$packageVersion') {
       if (!force) {
         _lgr.info(
-            'You\'re already on the latest version of Rush. Use `--force` to upgrade anyway.');
+            'You\'re already on the latest version of CapForge CLI. Use `--force` to upgrade anyway.');
         return 0;
       }
     } else {

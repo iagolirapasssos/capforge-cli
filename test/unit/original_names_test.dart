@@ -23,7 +23,7 @@ void main() {
             {'lib/store/Counter', 'lib/gone/sub/Thing'}),
         [
           'original_names lists lib.gone, but no private library has classes in '
-              'it. Remove it from rush.yml.',
+              'it. Remove it from capforge.yml.',
         ]);
   });
 
@@ -58,7 +58,7 @@ void main() {
         }),
         [
           'g:store:1 has native libraries that find classes in kotlin and '
-              'lib.jni by their original names. Keep those names in rush.yml:\n'
+              'lib.jni by their original names. Keep those names in capforge.yml:\n'
               '\n'
               'original_names:\n'
               '- kotlin\n'

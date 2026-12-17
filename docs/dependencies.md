@@ -2,7 +2,7 @@
 
 ## Declaring dependencies
 
-List libraries in `rush.yml` as Maven coordinates (`group:artifact:version`) or as file
+List libraries in `capforge.yml` as Maven coordinates (`group:artifact:version`) or as file
 names of JARs and AARs stored in the `deps` directory:
 
 ```yaml
@@ -24,7 +24,7 @@ Downloads are stored in the local Maven repository (`~/.m2/repository`, or
 `$M2_HOME/repository`), which is also searched first. Local files in `deps` don't bring
 their own dependencies: list those too.
 
-`capforge build` syncs dependencies when `rush.yml` changes. `capforge deps sync` does it on its
+`capforge build` syncs dependencies when `capforge.yml` changes. `capforge deps sync` does it on its
 own, and `capforge deps tree` prints what was resolved, where each library goes and why (see
 [How libraries are shipped](#how-libraries-are-shipped)):
 

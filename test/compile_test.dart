@@ -213,7 +213,8 @@ void main() {
     });
 
     test('recompiles helpers after the build directory is deleted', () async {
-      Directory('${project.dir.path}/.rush/build').deleteSync(recursive: true);
+      Directory('${project.dir.path}/.capforge/build')
+          .deleteSync(recursive: true);
       final result = await project.build();
       expect(result.exitCode, 0, reason: result.output);
     });
@@ -308,7 +309,7 @@ void main() {
       project
           .file('src/AndroidManifest.xml')
           .writeAsStringSync(project.fill(_manifest));
-      project.file('rush.yml').writeAsStringSync('''
+      project.file('capforge.yml').writeAsStringSync('''
 version: '2.3.0'
 min_sdk: 24
 homepage: https://example.com/ext
@@ -342,7 +343,7 @@ assets:
           ]));
     });
 
-    test('takes metadata from rush.yml', () {
+    test('takes metadata from capforge.yml', () {
       expect(
           aix.component,
           allOf(
@@ -435,7 +436,7 @@ assets:
 
     test('compiles again when its classes are deleted', () async {
       await build();
-      Directory('${project.dir.path}/.rush/build/classes')
+      Directory('${project.dir.path}/.capforge/build/classes')
           .deleteSync(recursive: true);
       expect(await build(), isNot(contains(skippedCompile)));
       expect(project.aix.classNames,

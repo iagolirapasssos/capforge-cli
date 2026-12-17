@@ -34,7 +34,7 @@ app's manifest.
 | Children of `<queries>` | |
 
 Everything else, such as `<uses-sdk>` or `<permission>`, is ignored: set the minimum
-Android version with [`min_sdk`](configuration.md#min_sdk) in `rush.yml`.
+Android version with [`min_sdk`](configuration.md#min_sdk) in `capforge.yml`.
 
 `tools:` attributes are removed, and `${applicationId}` is replaced with the app's
 package name, so providers can declare unique authorities:

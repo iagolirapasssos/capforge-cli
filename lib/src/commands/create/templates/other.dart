@@ -77,14 +77,14 @@ name: Build
 on:
   push:
     paths:
-      - rush.yml
+      - capforge.yml
       - src/**
       - assets/**
       - deps/**
       - res/**
   pull_request:
     paths:
-      - rush.yml
+      - capforge.yml
       - src/**
       - assets/**
       - deps/**
@@ -110,9 +110,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(yq .version rush.yml)
+          version=$(yq .version capforge.yml)
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in rush.yml"
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in capforge.yml"
             exit 1
           fi
           gh release create "$GITHUB_REF_NAME" out/* --generate-notes
@@ -120,7 +120,7 @@ jobs:
 
 const String dotGitignore = '''
 /out
-/.rush
+/.capforge
 /.classpath
 /.idea/libraries/
 ''';
@@ -159,7 +159,7 @@ Run `capforge build --optimize` to also optimize and obfuscate the extension's c
 ## Releasing
 
 GitHub Actions builds the extension when a push or pull request changes it. To publish
-a release, push a tag named after the version in `rush.yml`, like `v1.0.0`.
+a release, push a tag named after the version in `capforge.yml`, like `v1.0.0`.
 The workflow attaches the `.aix` file and its documentation to the release.
 ''';
 }

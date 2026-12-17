@@ -7,7 +7,7 @@ and Gemini. `capforge create` adds the instructions they follow:
 |---|---|
 | `AGENTS.md` | Instructions every agent reads: the workflow, the rules that matter most, and your own notes about the project. |
 | `CLAUDE.md` | Contains `@AGENTS.md`, so Claude Code reads the same instructions. |
-| `.claude/skills/rush/SKILL.md` | Everything an agent needs to write a correct extension: blocks, types, dropdowns, events, asynchronous functions, the manifest, dependencies, resources and common errors. Claude Code loads it when it's relevant, and `AGENTS.md` points other agents to it. |
+| `.claude/skills/capforge/SKILL.md` | Everything an agent needs to write a correct extension: blocks, types, dropdowns, events, asynchronous functions, the manifest, dependencies, resources and common errors. Claude Code loads it when it's relevant, and `AGENTS.md` points other agents to it. |
 
 The workflow they teach is the one to follow by hand too: change the code, run
 `capforge build` and fix what it reports, then read `out/<package>.md` to check that the

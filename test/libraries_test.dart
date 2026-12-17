@@ -387,7 +387,7 @@ class {className}(container: ComponentContainer) :
       expect(
           build.output,
           contains('original_names lists lib.gone, but no private library has '
-              'classes in it. Remove it from rush.yml.'));
+              'classes in it. Remove it from capforge.yml.'));
     });
   });
 
@@ -1293,7 +1293,7 @@ class {className}(container: ComponentContainer) :
           contains('com.google.guava:guava:33.3.1-android (private: default)'));
       expect(
           tree.output,
-          contains('Excluded in rush.yml: com.google.guava:failureaccess, '
+          contains('Excluded in capforge.yml: com.google.guava:failureaccess, '
               'com.example:nothing'));
       expect(tree.output, isNot(contains('failureaccess:')));
       expect(
@@ -1359,7 +1359,7 @@ class {className}(container: ComponentContainer) :
       expect(
           tree,
           contains(
-              'com.google.guava:guava:33.3.1-android (provided: rush.yml)'));
+              'com.google.guava:guava:33.3.1-android (provided: capforge.yml)'));
       expect(
           tree,
           contains('com.google.guava:failureaccess:1.0.2 '
@@ -1367,7 +1367,7 @@ class {className}(container: ComponentContainer) :
     });
   });
 
-  group('libraries placed in rush.yml', () {
+  group('libraries placed in capforge.yml', () {
     test('ship as AARs when shared', () async {
       final project = await TestProject.create('shared_jar_ext');
       project.addDependencies(['com.google.code.gson:gson:2.8.9']);
@@ -1486,7 +1486,7 @@ class {className}(container: ComponentContainer) :
           build.output,
           contains("vendor.aar can't be private: the JARs in its libs/ "
               'folder keep their original names. Place it as shared in '
-              'rush.yml: `libraries: {vendor.aar: shared}`.'));
+              'capforge.yml: `libraries: {vendor.aar: shared}`.'));
     });
 
     test('are refused as private when a shared library uses them', () async {

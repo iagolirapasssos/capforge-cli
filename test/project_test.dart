@@ -33,7 +33,7 @@ void main() {
       });
 
       test('target Android 5.0 (API 21)', () {
-        expect(project.file('rush.yml').readAsStringSync(),
+        expect(project.file('capforge.yml').readAsStringSync(),
             contains('min_sdk: 21'));
       });
 
@@ -48,15 +48,16 @@ void main() {
 
       test('have agent instructions', () {
         expect(project.file('AGENTS.md').readAsStringSync(),
-            contains('.claude/skills/rush/SKILL.md'));
+            contains('.claude/skills/capforge/SKILL.md'));
         expect(project.file('CLAUDE.md').readAsStringSync(), '@AGENTS.md\n');
-        expect(project.file('.claude/skills/rush/SKILL.md').readAsStringSync(),
+        expect(
+            project.file('.claude/skills/capforge/SKILL.md').readAsStringSync(),
             startsWith('---\nname: rush\n'));
       });
 
       test('tell agents how native libraries stay private', () {
         final skill =
-            project.file('.claude/skills/rush/SKILL.md').readAsStringSync();
+            project.file('.claude/skills/capforge/SKILL.md').readAsStringSync();
         expect(skill, contains('original_names'));
         expect(skill, isNot(contains('native code or JARs')));
       });
@@ -128,7 +129,7 @@ void main() {
       final project = await TestProject.create('agent_refresh_ext');
       project.file('AGENTS.md').writeAsStringSync('My own notes\n');
       project.file('CLAUDE.md').deleteSync();
-      final skill = project.file('.claude/skills/rush/SKILL.md')
+      final skill = project.file('.claude/skills/capforge/SKILL.md')
         ..writeAsStringSync('outdated');
 
       final result = await rush(['agents'], workingDirectory: project.dir.path);
@@ -165,7 +166,7 @@ void main() {
       addTearDown(() => empty.delete(recursive: true));
       final result = await rush(['agents'], workingDirectory: empty.path);
       expect(result.exitCode, 1, reason: result.output);
-      expect(result.output, contains('rush.yml'));
+      expect(result.output, contains('capforge.yml'));
     });
   });
 
@@ -279,7 +280,7 @@ void main() {
       project = await Directory.systemTemp.createTemp('rush-legacy-');
       addTearDown(() => project.delete(recursive: true));
       final files = {
-        'rush.yml': '''
+        'capforge.yml': '''
 name: Legacy
 description: Says "hi" for \$5.
 homepage: https://example.com/legacy
@@ -330,7 +331,7 @@ class Legacy(container: ComponentContainer) : AndroidNonvisibleComponent(contain
       final migrated = await rush(['migrate'], workingDirectory: project.path);
       expect(migrated.exitCode, 0, reason: migrated.output);
 
-      final config = File('${project.path}/rush.yml').readAsStringSync();
+      final config = File('${project.path}/capforge.yml').readAsStringSync();
       expect(
           config,
           allOf(
@@ -345,7 +346,7 @@ class Legacy(container: ComponentContainer) : AndroidNonvisibleComponent(contain
     });
 
     Future<ProcessResult> migrateWithVersionNumber(String number) {
-      final config = File('${project.path}/rush.yml');
+      final config = File('${project.path}/capforge.yml');
       config.writeAsStringSync(config.readAsStringSync().replaceFirst(
           RegExp(r'  number: .*\n  name: .*\n'), '  number: $number\n'));
       return rush(['migrate'], workingDirectory: project.path);
@@ -354,7 +355,7 @@ class Legacy(container: ComponentContainer) : AndroidNonvisibleComponent(contain
     test('uses the version number when there is no version name', () async {
       final migrated = await migrateWithVersionNumber('3');
       expect(migrated.exitCode, 0, reason: migrated.output);
-      expect(File('${project.path}/rush.yml').readAsStringSync(),
+      expect(File('${project.path}/capforge.yml').readAsStringSync(),
           contains("version: '3'"));
     });
 
@@ -362,7 +363,7 @@ class Legacy(container: ComponentContainer) : AndroidNonvisibleComponent(contain
       final migrated = await migrateWithVersionNumber('auto');
       expect(migrated.exitCode, 0, reason: migrated.output);
       expect(migrated.output, contains("version: '1.0.0'"));
-      expect(File('${project.path}/rush.yml').readAsStringSync(),
+      expect(File('${project.path}/capforge.yml').readAsStringSync(),
           contains("version: '1.0.0'"));
     });
 
@@ -387,7 +388,7 @@ class Legacy(container: ComponentContainer) : AndroidNonvisibleComponent(contain
       final migrated = await rush(['migrate'], workingDirectory: project.path);
       expect(migrated.exitCode, 0, reason: migrated.output);
       expect(
-          File('${project.path}/rush.yml').readAsStringSync(),
+          File('${project.path}/capforge.yml').readAsStringSync(),
           allOf(
               contains('- greeting.jar'),
               contains('libraries:\n  greeting.jar: provided'),
@@ -411,7 +412,7 @@ class Legacy(container: ComponentContainer) : AndroidNonvisibleComponent(contain
       final migrated =
           await rush(['migrate'], workingDirectory: project.dir.path);
       expect(migrated.exitCode, 0, reason: migrated.output);
-      final config = project.file('rush.yml').readAsStringSync();
+      final config = project.file('capforge.yml').readAsStringSync();
       expect(
           config,
           allOf(
@@ -451,7 +452,7 @@ class Legacy(container: ComponentContainer) : AndroidNonvisibleComponent(contain
               isNot(contains('-keeppackagenames')),
               isNot(contains('Repackages the optimized classes')),
               contains('-keep @com.google.appinventor')));
-      expect(project.file('rush.yml').readAsStringSync(),
+      expect(project.file('capforge.yml').readAsStringSync(),
           isNot(contains('provided_dependencies')));
       final built = await project.build(['--optimize']);
       expect(built.exitCode, 0, reason: built.output);

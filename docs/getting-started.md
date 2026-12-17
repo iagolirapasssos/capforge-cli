@@ -69,7 +69,7 @@ options, `capforge create` asks for them.
 
 ```
 counter/
-├── rush.yml                  project configuration
+├── capforge.yml                  project configuration
 ├── src/
 │   ├── AndroidManifest.xml   manifest entries the extension adds to apps
 │   ├── proguard-rules.pro    R8 rules for the extension and its libraries
@@ -87,7 +87,7 @@ counter/
 ├── README.md                 the project's readme
 ├── AGENTS.md                 instructions for AI coding agents
 ├── CLAUDE.md
-└── .claude/skills/rush/
+└── .claude/skills/capforge/
     └── SKILL.md              how to write extensions, for AI agents
 ```
 

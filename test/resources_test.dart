@@ -114,7 +114,7 @@ void main() {
     expect(
         result.output,
         contains('string/com_example_resext_repacked_greeting can\'t start '
-            'with com_example_resext_repacked_, which Rush gives the '
+            'with com_example_resext_repacked_, which CapForge CLI gives the '
             'resources of private libraries'));
   });
 

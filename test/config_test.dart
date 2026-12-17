@@ -21,7 +21,7 @@ void main() {
       addTearDown(() => empty.delete(recursive: true));
       final result = await rush(['build'], workingDirectory: empty.path);
       expect(result.exitCode, isNot(0));
-      expect(result.output, contains('rush.yml'));
+      expect(result.output, contains('capforge.yml'));
     });
 
     test('is non-zero when the build fails', () async {
@@ -48,22 +48,23 @@ void main() {
       expect(await failedBuild(project), contains('@Extension'));
     });
 
-    test('point at the rush.yml line of a configuration mistake', () async {
+    test('point at the capforge.yml line of a configuration mistake', () async {
       final project = await TestProject.create('typo_ext');
       project.editConfig('min_sdk:', 'min_sdkk:');
       expect(
           await failedBuild(project),
-          allOf(
-              contains('rush.yml'), contains('line 7'), contains('min_sdkk')));
+          allOf(contains('capforge.yml'), contains('line 7'),
+              contains('min_sdkk')));
     });
 
-    test('reject excluding a library rush.yml depends on directly', () async {
+    test('reject excluding a library capforge.yml depends on directly',
+        () async {
       final project = await TestProject.create('excluded_direct_ext');
       project.addDependencies(['com.google.code.gson:gson:2.8.9']);
       project.placeLibraries({'com.google.code.gson:gson': 'exclude'});
       expect(
           await failedBuild(project),
-          allOf(contains('rush.yml'), contains('com.google.code.gson:gson'),
+          allOf(contains('capforge.yml'), contains('com.google.code.gson:gson'),
               contains('dependencies')));
     });
 
@@ -112,7 +113,7 @@ void main() {
       final result = await project.build([], {'JAVA_HOME': missingJdk});
       expect(result.exitCode, 1, reason: result.output);
       expect(result.output, contains('Could not run `$missingJdk'));
-      expect(result.output, contains('Rush needs JDK 17 or newer'));
+      expect(result.output, contains('CapForge CLI needs JDK 17 or newer'));
     });
   });
 
@@ -124,7 +125,7 @@ void main() {
 
       setUpAll(() async {
         final project = await TestProject.create('piped_ext');
-        final config = project.file('rush.yml');
+        final config = project.file('capforge.yml');
         config.writeAsStringSync(
             '${config.readAsStringSync()}\nauthors:\n- Jane Doe\ndesugar: true\n');
         build = await Process.run(rushBin, ['build'],
@@ -139,9 +140,11 @@ void main() {
         expect(build.output, isNot(contains(RegExp(r' $', multiLine: true))));
       });
 
-      test('warns about rush.yml keys that have no effect', () {
-        expect(build.output, contains('`authors` in rush.yml has no effect'));
-        expect(build.output, contains('`desugar` in rush.yml has no effect'));
+      test('warns about capforge.yml keys that have no effect', () {
+        expect(
+            build.output, contains('`authors` in capforge.yml has no effect'));
+        expect(
+            build.output, contains('`desugar` in capforge.yml has no effect'));
       });
     });
 

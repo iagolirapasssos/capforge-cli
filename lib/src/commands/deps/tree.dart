@@ -65,7 +65,7 @@ class TreeSubCommand extends Command<int> {
 
     final excluded = config.librariesPlacedAs(LibraryPlacement.exclude);
     if (excluded.isNotEmpty) {
-      _lgr.log('Excluded in rush.yml: ${excluded.join(', ')}'.grey());
+      _lgr.log('Excluded in capforge.yml: ${excluded.join(', ')}'.grey());
     }
     return 0;
   }

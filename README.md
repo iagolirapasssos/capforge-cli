@@ -98,7 +98,7 @@ The extension (AIX) is generated in the `out` directory. Continue with
 ## Documentation
 
 The [documentation](docs/README.md) covers writing extensions, dependencies, resources,
-building, GitHub Actions and migrating from Rush 1, with a reference of `rush.yml` (CapForge CLI keeps Rush's config file), the
+building, GitHub Actions and migrating from Rush 1, with a reference of `capforge.yml` (projects made with Rush keep working with their `rush.yml`), the
 commands and common errors.
 
 ## Building CapForge CLI

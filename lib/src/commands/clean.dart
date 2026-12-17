@@ -21,7 +21,7 @@ class CleanCommand extends Command<int> {
   @override
   Future<int> run() async {
     if (!await _isRushProject()) {
-      _lgr.err('Not a Rush project.');
+      _lgr.err('Not a CapForge CLI project.');
       return 1;
     }
 

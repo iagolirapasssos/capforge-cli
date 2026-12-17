@@ -15,13 +15,13 @@ List<Problem> originalNameProblems({
     for (final package in originalNames)
       if (!privatePackages.contains(package))
         Problem.error('original_names lists $package, but no private library '
-            'has classes in it. Remove it from rush.yml.'),
+            'has classes in it. Remove it from capforge.yml.'),
     for (final MapEntry(key: library, value: classes) in nativeNames.entries)
       if (_unlisted(classes, originalNames) case final packages
           when packages.isNotEmpty)
         Problem.error('$library has native libraries that find classes in '
             '${listed(packages)} by their original names. Keep those names in '
-            'rush.yml:\n\noriginal_names:\n'
+            'capforge.yml:\n\noriginal_names:\n'
             '${packages.map((el) => '- $el\n').join()}\n'
             'or place it as shared: `libraries: {${libraryKey(library)}: shared}`.'),
   ];

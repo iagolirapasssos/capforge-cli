@@ -20,7 +20,7 @@ points to the wrong directory, or Rush's install is incomplete. Re-run the insta
 connection and run the command again.
 
 **`Unable to resolve dependencies`** or **`Unable to find artifact file for …`.** Check
-the coordinates in `rush.yml`, and add the library's repository under `repositories` if
+the coordinates in `capforge.yml`, and add the library's repository under `repositories` if
 it isn't on Maven Central or Google's Maven repository.
 
 **`No extension found`.** No class has `@Extension`. See
@@ -51,8 +51,8 @@ rules for it to `src/proguard-rules.pro`. See [Optimizing](building.md#optimizin
 **`src/proguard-rules.pro sets -repackageclasses`.** Rush moves optimized classes under
 the extension's package itself. Remove the rule, or run `capforge migrate`.
 
-**`… is listed in rush.yml but doesn't exist`.** A file listed under `assets` or
-`dependencies` in `rush.yml` is missing from the `assets` or `deps` directory.
+**`… is listed in capforge.yml but doesn't exist`.** A file listed under `assets` or
+`dependencies` in `capforge.yml` is missing from the `assets` or `deps` directory.
 
 **`Functions with continuation must be void.`** A function that takes a `Continuation`
 delivers its result through it. See [Continuations](writing-extensions.md#continuations).
@@ -63,14 +63,14 @@ reserved for private libraries. See [Resources](resources.md).
 
 **`… can't be private: its assets keep their original paths` or `the JARs in its libs/
 folder keep their original names`.** Add the `shared` entry the message names to
-`libraries` in `rush.yml`. What the library uses becomes shared too.
+`libraries` in `capforge.yml`. What the library uses becomes shared too.
 
 **`… can't be private: … ships unchanged and uses it by its original name`.** A shared
 library uses this library, so it can't be private. Remove its entry from `libraries` in
-`rush.yml`.
+`capforge.yml`.
 
 **`… has native libraries that find classes in … by their original names`.** Add the
-packages the message lists under `original_names` in `rush.yml`, or place the library as
+packages the message lists under `original_names` in `capforge.yml`, or place the library as
 `shared`. See [Keeping original names](dependencies.md#keeping-original-names).
 
 **`original_names lists …, but no private library has classes in it`.** Remove the
@@ -85,7 +85,7 @@ carefully. See [What App Inventor provides](dependencies.md#what-app-inventor-pr
 
 **`… and … are the same library (…), so only one of them can ship`.** Two AARs have the
 same package, such as a Maven library and a copy of it in `deps`. Keep one of them in
-`rush.yml`.
+`capforge.yml`.
 
 **`Missing class androidx.annotation.…`.** Recent libraries use annotations App
 Inventor's AndroidX lacks. Add `-dontwarn androidx.annotation.**` to

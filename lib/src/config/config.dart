@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:checked_yaml/checked_yaml.dart';
 import 'package:collection/collection.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:path/path.dart' as p;
 import 'package:rush/src/config/library_placement.dart';
 import 'package:rush/src/services/logger.dart';
 import 'package:rush/src/utils/constants.dart';
@@ -115,7 +116,7 @@ class Config {
   static Future<Config?> require(File configFile, Logger lgr) {
     if (!configFile.existsSync()) {
       lgr.err(
-          'No rush.yml found in ${configFile.parent.path}. Run this command inside a Rush project, '
+          'No capforge.yml found in ${configFile.parent.path}. Run this command inside a CapForge CLI project, '
           'or create one with `capforge create`.');
     }
     return load(configFile, lgr);
@@ -126,7 +127,7 @@ class Config {
       try {
         return checkedYamlDecode<Config>(
             await configFile.readAsString(), (json) => Config._fromJson(json!),
-            sourceUrl: Uri.file('rush.yml'));
+            sourceUrl: Uri.file(p.basename(configFile.path)));
       } on ParsedYamlException catch (e) {
         lgr.err(e.formattedMessage ?? e.message);
       } catch (e) {

@@ -31,7 +31,7 @@ libraries:
 ''');
   });
 
-  test('keeps the libraries rush.yml already places', () {
+  test('keeps the libraries capforge.yml already places', () {
     expect(withProvidedDependenciesAsLibraries('''
 provided_dependencies:
 - com.google.guava:guava:33.3.1-android

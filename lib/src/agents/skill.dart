@@ -4,12 +4,12 @@ String get rushSkill => _skill.replaceAll('{version}', packageVersion);
 
 const _skill = r'''---
 name: rush
-description: Writes, builds and checks MIT App Inventor extensions with the Rush CLI. Use when creating or changing extension code, blocks, rush.yml, dependencies, Android resources or the manifest of this project.
+description: Writes, builds and checks MIT App Inventor extensions with CapForge CLI. Use when creating or changing extension code, blocks, capforge.yml, dependencies, Android resources or the manifest of this project.
 ---
 
-# Building App Inventor extensions with Rush
+# Building App Inventor extensions with CapForge CLI
 
-This project is an MIT App Inventor extension built with Rush {version}. Rush compiles the Java or Kotlin sources in `src/` into an `.aix` file that people import into App Inventor.
+This project is an MIT App Inventor extension built with CapForge CLI {version}. It compiles the Java or Kotlin sources in `src/` into an `.aix` file that people import into App Inventor.
 
 ## Workflow
 
@@ -18,13 +18,13 @@ This project is an MIT App Inventor extension built with Rush {version}. Rush co
 3. Read `out/<package>.md`. It lists the blocks App Inventor will show: names, parameters, types and descriptions. Check that they match what was asked.
 4. Report what can't be checked without App Inventor: what the blocks do at runtime. Tell the user how to test it. Extensions that ship AARs (see Dependencies and Resources) must be tested in a built app, because the AI Companion can't load AARs.
 
-Never edit `.rush/` or `out/`: Rush generates them. `capforge clean` deletes `.rush/` when a build behaves strangely.
+Never edit `.capforge/` or `out/`: CapForge CLI generates them. `capforge clean` deletes `.capforge/` when a build behaves strangely.
 
 ## Project layout
 
 | Path | Contents |
 |---|---|
-| `rush.yml` | Version, `min_sdk`, dependencies, assets |
+| `capforge.yml` | Version, `min_sdk`, dependencies, assets |
 | `src/` | Java and Kotlin sources, in the extension's package |
 | `src/AndroidManifest.xml` | Permissions, services, activities and other manifest entries |
 | `src/proguard-rules.pro` | Rules for `capforge build --optimize` |
@@ -173,7 +173,7 @@ public void AssetSizeCounted(String asset, int size) {
 }
 ```
 
-Don't use `Continuation<T>` for slow work: App Inventor reads its result as soon as the function returns, so a result passed later is lost and the block returns `false`. Rush warns about it.
+Don't use `Continuation<T>` for slow work: App Inventor reads its result as soon as the function returns, so a result passed later is lost and the block returns `false`. CapForge CLI warns about it.
 
 ### Dropdowns
 
@@ -209,7 +209,7 @@ Use the enum as a parameter or return type, or keep the underlying type and add 
 ### Assets
 
 - `@Asset String file` gives a parameter a dropdown of the app's media files. Open them with `form.openAsset(file)`.
-- Files the extension ships go in `assets/` and are listed under `assets:` in `rush.yml`. Open them with `form.openAssetForExtension(this, "data.json")`.
+- Files the extension ships go in `assets/` and are listed under `assets:` in `capforge.yml`. Open them with `form.openAssetForExtension(this, "data.json")`.
 
 ### Designing blocks
 
@@ -262,10 +262,10 @@ repositories:
 ```
 
 - Declare every library the code uses. Guava, Gson and RecyclerView compile without being declared, but App Inventor only includes them in some apps; undeclared, they fail at runtime with `NoClassDefFoundError`.
-- App Inventor always provides its runtime, Kawa and 2018-era AndroidX (appcompat 1.0.0, core 1.9.0, fragment 1.0.0, lifecycle 2.0.0…). These versions always win. Rush warns when a dependency needs a newer one; such libraries may fail at runtime. Jetpack Compose can't work. Missing `androidx.annotation` classes are compile-time only: `-dontwarn androidx.annotation.**`.
-- Libraries are private by default: Rush renames them into the extension's package (code, and AARs' resources, manifests and file names), so copies in other extensions, App Inventor or Kodular can't clash. Intent actions and categories keep their value. Extensions that ship AARs don't work in the AI Companion.
+- App Inventor always provides its runtime, Kawa and 2018-era AndroidX (appcompat 1.0.0, core 1.9.0, fragment 1.0.0, lifecycle 2.0.0…). These versions always win. CapForge CLI warns when a dependency needs a newer one; such libraries may fail at runtime. Jetpack Compose can't work. Missing `androidx.annotation` classes are compile-time only: `-dontwarn androidx.annotation.**`.
+- Libraries are private by default: CapForge CLI renames them into the extension's package (code, and AARs' resources, manifests and file names), so copies in other extensions, App Inventor or Kodular can't clash. Intent actions and categories keep their value. Extensions that ship AARs don't work in the AI Companion.
 - Kotlin projects need `org.jetbrains.kotlin:kotlin-stdlib:<version>` in `dependencies` and the compiler version in `kotlin.compiler_version`.
-- `capforge deps tree` shows what was resolved, where each library goes and why. `libraries` places a library (`group:artifact` or file name) as `shared` (shipped unchanged as an AAR, for objects that pass between extensions), `provided` or `exclude`; unplaced libraries are `private`. AARs with assets or JARs in `libs/` can't be private: the build error names the `shared` entry to add. Native code finds some classes by their original names: for an AAR with `.so` files, the build error lists the packages to keep under `original_names` in `rush.yml`.
+- `capforge deps tree` shows what was resolved, where each library goes and why. `libraries` places a library (`group:artifact` or file name) as `shared` (shipped unchanged as an AAR, for objects that pass between extensions), `provided` or `exclude`; unplaced libraries are `private`. AARs with assets or JARs in `libs/` can't be private: the build error names the `shared` entry to add. Native code finds some classes by their original names: for an AAR with `.so` files, the build error lists the packages to keep under `original_names` in `capforge.yml`.
 
 ## Resources
 
@@ -273,17 +273,17 @@ Layouts, drawables, strings and colors go in `res/`, laid out as in Android. Use
 
 - Every name except IDs starts with the package, dots replaced by underscores: `com_example_counter_title` in `com.example.counter`. `com_example_counter_repacked_` is reserved for private libraries' resources.
 - `src/AndroidManifest.xml` must declare `package="<extension package>"`.
-- References to Android's own resources work (`@android:color/white`, `?android:attr/selectableItemBackground`), and so do those of the extension's dependencies (`@drawable/exo_icon_play`, a library style as parent); Rush renames them with private libraries. App Inventor's AppCompat and AndroidX resources (`?attr/colorAccent`, `Theme.AppCompat`) work too.
+- References to Android's own resources work (`@android:color/white`, `?android:attr/selectableItemBackground`), and so do those of the extension's dependencies (`@drawable/exo_icon_play`, a library style as parent); CapForge CLI renames them with private libraries. App Inventor's AppCompat and AndroidX resources (`?attr/colorAccent`, `Theme.AppCompat`) work too.
 - The extension's `R` class has only its own resources; reach a library's through that library's `R` class.
 
 ## Java, Kotlin and Android versions
 
 - Java 17 language features work on every Android version: records, switch expressions, text blocks, `var`.
-- Java APIs must exist on the device for `min_sdk` in `rush.yml`. With `min_sdk` 24 or higher, `java.time` and other APIs added after Android 7 work too.
+- Java APIs must exist on the device for `min_sdk` in `capforge.yml`. With `min_sdk` 24 or higher, `java.time` and other APIs added after Android 7 work too.
 
 ## Optimizing
 
-`capforge build --optimize` shrinks and obfuscates with R8 (in ProGuard compatibility mode) and writes `out/<package>.mapping.txt`. Rush moves optimized classes under `<package>.repacked` itself, so never set `-repackageclasses`. A `Missing class` error means shipped code uses a class nothing ships: add its library to `dependencies`, or `-dontwarn` it if that code never runs. Add `-keep` rules to `src/proguard-rules.pro` for classes reached by reflection.
+`capforge build --optimize` shrinks and obfuscates with R8 (in ProGuard compatibility mode) and writes `out/<package>.mapping.txt`. CapForge CLI moves optimized classes under `<package>.repacked` itself, so never set `-repackageclasses`. A `Missing class` error means shipped code uses a class nothing ships: add its library to `dependencies`, or `-dontwarn` it if that code never runs. Add `-keep` rules to `src/proguard-rules.pro` for classes reached by reflection.
 
 ## Fixing common errors
 
@@ -294,13 +294,13 @@ Layouts, drawables, strings and colors go in `res/`, laid out as in Android. Use
 | `Cannot convert Java type '…' to YAIL type` | Use a block type from the table above |
 | `Dropdown enum … must be in a directory named helpers` | Move the enum into a `helpers` directory |
 | `string/x must be named com_example_counter_x` | Prefix the resource name with the package |
-| `… is listed in rush.yml but doesn't exist` | Add the file, or remove it from `rush.yml` |
+| `… is listed in capforge.yml but doesn't exist` | Add the file, or remove it from `capforge.yml` |
 | `… is required, but App Inventor provides an older version` | Prefer an older version of the dependency, and test the features used |
 | `Could not run javac` | Install JDK 17 or newer |
 
 ## Reference
 
-The full documentation for this Rush version: https://github.com/iagolirapasssos/capforge-cli/tree/v{version}/docs
+The full documentation for this CapForge CLI version: https://github.com/iagolirapasssos/capforge-cli/tree/v{version}/docs
 
-App Inventor's guides for component authors: https://ai2.appinventor.mit.edu/reference/other/extensions.html and How to Add a Component (https://docs.google.com/document/d/1xk9dMfczvjbbwD-wMsr-ffqkTlE3ga0ocCE1KOb2wvw/edit). Rush replaces their build steps.
+App Inventor's guides for component authors: https://ai2.appinventor.mit.edu/reference/other/extensions.html and How to Add a Component (https://docs.google.com/document/d/1xk9dMfczvjbbwD-wMsr-ffqkTlE3ga0ocCE1KOb2wvw/edit). CapForge CLI replaces their build steps.
 ''';

@@ -37,8 +37,8 @@ about components and blocks that have no Swift code.
 
 ## capforge clean
 
-Deletes the project's build files and caches in `.rush`. It runs only in a Rush project
-(with `rush.yml`, `src` and `src/AndroidManifest.xml`).
+Deletes the project's build files and caches in `.capforge`. It runs only in a CapForge CLI project
+(with `capforge.yml`, `src` and `src/AndroidManifest.xml`).
 
 ## capforge deps sync
 
@@ -48,7 +48,7 @@ capforge deps sync [--dev-deps] [--project-deps] [--force]
 
 Downloads what builds need: the App Inventor runtime and build tools (dev dependencies,
 shared by all projects) and the project's dependencies. `capforge build` does this on its
-own when something is missing or `rush.yml` changed.
+own when something is missing or `capforge.yml` changed.
 
 | Option | |
 |---|---|
@@ -62,7 +62,7 @@ Eclipse project files with the resolved libraries.
 ## capforge deps tree
 
 Prints the project's resolved dependency tree, with where each library goes and why
-(`shared`, `private` or `provided`), followed by the libraries `rush.yml` excludes. A
+(`shared`, `private` or `provided`), followed by the libraries `capforge.yml` excludes. A
 subtree printed earlier is marked `*`.
 
 ## capforge migrate

@@ -48,7 +48,7 @@ class LibService {
       ..registerAdapter(ArtifactAdapter())
       ..registerAdapter(ScopeAdapter());
 
-    // Don't init Hive in .rush dir if we're not in a rush project
+    // Don't init Hive in .capforge if we're not in a project
     if (_fs.configFile.existsSync()) {
       Hive.init(_fs.dotRushDir.path);
     }
@@ -102,7 +102,7 @@ class LibService {
       await lock.lock(FileLock.exclusive);
     } on FileSystemException {
       _lgr.info(
-          'Waiting for another Rush process to finish using the build tools cache...');
+          'Waiting for another CapForge CLI process to finish using the build tools cache...');
       await lock.lock(FileLock.blockingExclusive);
     }
   }
@@ -204,7 +204,7 @@ class LibService {
     if (!jar.asFile().existsSync()) {
       _lgr
         ..err('Unable to find $name in ${_fs.libsDir.path}')
-        ..log('Try reinstalling Rush', 'help  '.green());
+        ..log('Try reinstalling CapForge CLI', 'help  '.green());
       throw Exception('$name not found');
     }
     return jar;

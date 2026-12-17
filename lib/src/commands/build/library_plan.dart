@@ -169,11 +169,11 @@ LibraryPlan planLibraries({
             'shared: ${_whyShared(library, shared, placements)}',
       for (final library in private)
         library.coordinate:
-            'private: ${_placedInRushYml(library, placements) ? 'rush.yml' : 'default'}',
+            'private: ${_placedInRushYml(library, placements) ? 'capforge.yml' : 'default'}',
       for (final library
           in dependencies.where((el) => el.scope == LibraryScope.provided))
         library.coordinate: 'provided: '
-            '${_placedInRushYml(library, placements) ? 'rush.yml' : 'only provided libraries need it'}',
+            '${_placedInRushYml(library, placements) ? 'capforge.yml' : 'only provided libraries need it'}',
     },
   );
 }
@@ -193,7 +193,7 @@ List<ResolvedLibrary> _shared(
 String _whyShared(ResolvedLibrary library, List<ResolvedLibrary> shared,
         Map<String, LibraryPlacement> placements) =>
     _placedInRushYml(library, placements)
-        ? 'rush.yml'
+        ? 'capforge.yml'
         : 'used by ${shared.firstWhere((el) => el.dependencies.contains(library.coordinate))}';
 
 bool _placedInRushYml(
@@ -212,12 +212,12 @@ List<Problem> _misplacedPrivateLibraries(
               case final user?)
             Problem.error('$library can\'t be private: $user ships unchanged '
                 'and uses it by its original name. Remove it from '
-                '`libraries` in rush.yml.'),
+                '`libraries` in capforge.yml.'),
       for (final library in private)
         if (library.originalContents.isNotEmpty)
           Problem.error('$library can\'t be private: '
               '${listed(library.originalContents.map((el) => el.description).toList())}. '
-              'Place it as shared in rush.yml: '
+              'Place it as shared in capforge.yml: '
               '`libraries: {${library.key}: shared}`.'),
     ];
 
@@ -244,7 +244,7 @@ List<Problem> _duplicateAars(Iterable<ResolvedLibrary> aars) => [
       }).entries)
         Problem.warning(
             '${copies.join(' and ')} are the same library ($package), so '
-            'only one of them can ship. Remove the others from rush.yml.'),
+            'only one of them can ship. Remove the others from capforge.yml.'),
     ];
 
 Set<String> _classpath(ResolvedLibrary library, List<ResolvedLibrary> index) =>

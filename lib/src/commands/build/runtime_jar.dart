@@ -89,7 +89,8 @@ File get _projectRules =>
 Future<void> checkProjectRules() async {
   if (await _projectRules.exists() &&
       _repackageRule.hasMatch(await _projectRules.readAsString())) {
-    throw Exception('src/proguard-rules.pro sets -repackageclasses, which Rush '
+    throw Exception(
+        'src/proguard-rules.pro sets -repackageclasses, which CapForge CLI '
         'applies itself to optimized builds. Remove it, or run `capforge migrate`.');
   }
 }

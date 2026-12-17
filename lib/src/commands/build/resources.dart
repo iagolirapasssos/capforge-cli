@@ -140,7 +140,7 @@ class ExtensionResources {
           if (!name.startsWith(prefix))
             '$type/$name must be named $prefix$name'
           else if (name.startsWith(reserved))
-            "$type/$name can't start with $reserved, which Rush gives the "
+            "$type/$name can't start with $reserved, which CapForge CLI gives the "
                 'resources of private libraries',
     };
     if (problems.isEmpty) {

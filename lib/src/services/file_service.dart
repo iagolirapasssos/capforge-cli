@@ -32,7 +32,7 @@ class FileService {
   Directory get srcDir => p.join(cwd, 'src').asDir();
   Directory get resDir => p.join(cwd, 'res').asDir();
   Directory get localDepsDir => p.join(cwd, 'deps').asDir();
-  Directory get dotRushDir => p.join(cwd, '.rush').asDir();
+  Directory get dotRushDir => p.join(cwd, '.capforge').asDir();
 
   Directory get buildDir => p.join(dotRushDir.path, 'build').asDir(true);
   Directory get buildClassesDir => p.join(buildDir.path, 'classes').asDir(true);
@@ -52,12 +52,13 @@ class FileService {
 
   Directory get libsDir => p.join(rushHomeDir.path, 'libs').asDir();
 
+  /// capforge.yml, or capforge.yml and rush.yaml in projects made with Rush.
   File get configFile {
-    if (p.join(cwd, 'rush.yml').asFile().existsSync()) {
-      return p.join(cwd, 'rush.yml').asFile();
-    } else {
-      return p.join(cwd, 'rush.yaml').asFile();
+    for (final name in ['capforge.yml', 'capforge.yml', 'rush.yaml']) {
+      final file = p.join(cwd, name).asFile();
+      if (file.existsSync()) return file;
     }
+    return p.join(cwd, 'capforge.yml').asFile();
   }
 
   File get javacArgsFile =>

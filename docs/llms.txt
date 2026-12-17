@@ -17,6 +17,6 @@
 
 ## Reference
 
-- [rush.yml](https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/docs/configuration.md): every configuration key
+- [capforge.yml](https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/docs/configuration.md): every configuration key
 - [Commands](https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/docs/commands.md): commands, options and environment variables
 - [Troubleshooting](https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/docs/troubleshooting.md): error messages and App Inventor's limits

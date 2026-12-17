@@ -63,14 +63,14 @@ class TestProject {
       file(p.join('src', p.joinAll(package.split('.')), relativePath));
 
   void addDependencies(List<String> coordinates) {
-    final config = file('rush.yml');
+    final config = file('capforge.yml');
     config.writeAsStringSync(config.readAsStringSync().replaceFirst(
         RegExp(r'^#?dependencies:$', multiLine: true),
         ['dependencies:', for (final c in coordinates) '- $c'].join('\n')));
   }
 
   void placeLibraries(Map<String, String> placements) =>
-      file('rush.yml').writeAsStringSync(
+      file('capforge.yml').writeAsStringSync(
           [
             '',
             'libraries:',
@@ -82,7 +82,7 @@ class TestProject {
           mode: FileMode.append);
 
   void keepOriginalNames(List<String> packages) =>
-      file('rush.yml').writeAsStringSync(
+      file('capforge.yml').writeAsStringSync(
           [
             '',
             'original_names:',
@@ -95,7 +95,7 @@ class TestProject {
       rush(['deps', 'tree'], workingDirectory: dir.path);
 
   void setMinSdk(int minSdk) {
-    final config = file('rush.yml');
+    final config = file('capforge.yml');
     config.writeAsStringSync(config.readAsStringSync().replaceFirst(
         RegExp(r'^min_sdk: \d+$', multiLine: true), 'min_sdk: $minSdk'));
   }

@@ -10,7 +10,7 @@ capforge build
 - `com.example.counter.aix`: the extension, ready to import into App Inventor.
 - `com.example.counter.md`: a [reference of its blocks](#generated-documentation).
 
-Intermediate files live in `.rush`. `capforge clean` deletes them, and the next build compiles
+Intermediate files live in `.capforge`. `capforge clean` deletes them, and the next build compiles
 everything again.
 
 ## What's in the AIX
@@ -23,7 +23,7 @@ com.example.counter/
 │   ├── AndroidRuntime.jar            the extension and its private libraries
 │   └── component_build_infos.json    permissions, manifest entries, libraries
 ├── aars/                             shipped AARs and resources
-├── assets/                           files listed under assets in rush.yml
+├── assets/                           files listed under assets in capforge.yml
 └── aiwebres/                         the icon and license
 ```
 
@@ -31,7 +31,7 @@ com.example.counter/
 
 Java sources are compiled with Java 17's language level, so records, switch expressions,
 text blocks, sealed classes and `var` all work. Kotlin sources are compiled with
-`kotlin.compiler_version` from `rush.yml`. Projects can mix both.
+`kotlin.compiler_version` from `capforge.yml`. Projects can mix both.
 
 The bytecode is desugared for the extension's `min_sdk`, so language features work on
 every Android version the extension supports. Newer Java APIs are a different matter:
@@ -106,12 +106,12 @@ Counts the bytes of an asset without blocking the app.
 ## Build cache
 
 Rush skips compiling and generating DEX bytecode when nothing they depend on changed: the
-sources, assets, dependencies, `rush.yml`, the manifest, the JDK and Rush itself. It
+sources, assets, dependencies, `capforge.yml`, the manifest, the JDK and Rush itself. It
 compares file contents, not modification times, so a skipped build produces exactly the
 same AIX as a clean one.
 
 Desugared libraries and the JDK classes R8 reads are cached in `cache` of Rush's home
 (where the installer put it) and shared by all your projects.
 `capforge clean` keeps them; delete that folder to free the space. Resolved dependencies and
-the core library backport are kept in `.rush`. If a build behaves strangely after manual
+the core library backport are kept in `.capforge`. If a build behaves strangely after manual
 changes to these files, run `capforge clean`.

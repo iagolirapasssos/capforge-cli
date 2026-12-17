@@ -365,7 +365,7 @@ public void Direction(@Options(Direction.class) String direction) {
 in `CountAssetSize` above. Read them with `form.openAsset(name)`.
 
 Files the extension itself needs go in the `assets` directory and must be listed in
-`rush.yml`:
+`capforge.yml`:
 
 ```yaml
 assets:

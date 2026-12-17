@@ -66,7 +66,8 @@ extension Fixtures on TestProject {
   void editSource(String relativePath, Pattern from, String to) =>
       _edit(source(relativePath), from, to);
 
-  void editConfig(Pattern from, String to) => _edit(file('rush.yml'), from, to);
+  void editConfig(Pattern from, String to) =>
+      _edit(file('capforge.yml'), from, to);
 
   void _edit(File file, Pattern from, String to) =>
       file.writeAsStringSync(file.readAsStringSync().replaceFirst(from, to));

@@ -65,7 +65,7 @@ void main() {
     expect(plan.libraryJars, {'g:provided:1.jar'});
   });
 
-  test('makes every library private unless rush.yml shares it', () {
+  test('makes every library private unless capforge.yml shares it', () {
     final plan = _plan(dependencies: [
       _library('g:widget:1',
           aar: true, resources: true, dependencies: ['g:model:1']),
@@ -197,13 +197,13 @@ void main() {
       for (final problem in plan.problems) problem.message
     ], [
       'g:core:1 and core.aar are the same library (androidx.core), so only '
-          'one of them can ship. Remove the others from rush.yml.',
+          'one of them can ship. Remove the others from capforge.yml.',
       'g:ui:1 and ui.aar are the same library (g.ui), so only one of them '
-          'can ship. Remove the others from rush.yml.',
+          'can ship. Remove the others from capforge.yml.',
     ]);
   });
 
-  test('places libraries where rush.yml says', () {
+  test('places libraries where capforge.yml says', () {
     final plan = _plan(
       dependencies: [
         _library('g:widget:1', aar: true, dependencies: ['g:util:1']),
@@ -244,9 +244,9 @@ void main() {
 
     expect(_errors(plan), [
       'g:widget:1 can\'t be private: its assets keep their original paths. '
-          'Place it as shared in rush.yml: `libraries: {g:widget: shared}`.',
+          'Place it as shared in capforge.yml: `libraries: {g:widget: shared}`.',
       'g:vendor:1 can\'t be private: the JARs in its libs/ folder keep '
-          'their original names. Place it as shared in rush.yml: '
+          'their original names. Place it as shared in capforge.yml: '
           '`libraries: {g:vendor: shared}`.',
     ]);
   });
@@ -293,7 +293,7 @@ void main() {
 
     expect(_errors(plan), [
       'g:util:1 can\'t be private: g:widget:1 ships unchanged and uses it by '
-          'its original name. Remove it from `libraries` in rush.yml.',
+          'its original name. Remove it from `libraries` in capforge.yml.',
     ]);
   });
 
@@ -316,11 +316,11 @@ void main() {
     );
 
     expect(plan.placements, {
-      'g:widget:1': 'shared: rush.yml',
+      'g:widget:1': 'shared: capforge.yml',
       'g:util:1': 'shared: used by g:widget:1',
-      'g:gson:1': 'shared: rush.yml',
+      'g:gson:1': 'shared: capforge.yml',
       'g:json:1': 'private: default',
-      'g:host:1': 'provided: rush.yml',
+      'g:host:1': 'provided: capforge.yml',
       'g:base:1': 'provided: only provided libraries need it',
     });
   });

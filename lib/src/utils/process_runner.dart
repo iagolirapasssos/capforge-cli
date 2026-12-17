@@ -17,7 +17,7 @@ class ProcessRunner {
     } on ProcessException catch (e) {
       _lgr.err('Could not run `$exe`: ${e.message}');
       if (p.basenameWithoutExtension(exe).startsWith('java')) {
-        _lgr.log('Rush needs JDK 17 or newer, on PATH or in JAVA_HOME',
+        _lgr.log('CapForge CLI needs JDK 17 or newer, on PATH or in JAVA_HOME',
             'help  '.green());
       }
       rethrow;

@@ -1,6 +1,6 @@
-# rush.yml
+# capforge.yml
 
-`rush.yml` configures a project (`rush.yaml` works too). It's also described by a [JSON schema](../schema/rush.yml).
+`capforge.yml` configures a project (`rush.yaml` works too). It's also described by a [JSON schema](../schema/capforge.yml).
 Unknown keys are an error.
 
 ```yaml

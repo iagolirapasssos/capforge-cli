@@ -6,14 +6,14 @@
 pushed to GitHub, it:
 
 - builds the extension on every push and pull request that changes the project
-  (`rush.yml`, `src`, `assets`, `deps` or `res`), and uploads the `out` directory (the AIX
+  (`capforge.yml`, `src`, `assets`, `deps` or `res`), and uploads the `out` directory (the AIX
   and its documentation) as an artifact of the run;
 - builds it on demand: open the **Actions** tab, choose **Build** and click **Run
   workflow**;
 - publishes a release when a tag starting with `v` is pushed, with the AIX and its
   documentation attached and release notes generated from the commits.
 
-To release, update `version` in `rush.yml`, commit, then tag that commit with the same
+To release, update `version` in `capforge.yml`, commit, then tag that commit with the same
 version:
 
 ```sh
@@ -32,14 +32,14 @@ name: Build
 on:
   push:
     paths:
-      - rush.yml
+      - capforge.yml
       - src/**
       - assets/**
       - deps/**
       - res/**
   pull_request:
     paths:
-      - rush.yml
+      - capforge.yml
       - src/**
       - assets/**
       - deps/**
@@ -65,9 +65,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(yq .version rush.yml)
+          version=$(yq .version capforge.yml)
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in rush.yml"
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in capforge.yml"
             exit 1
           fi
           gh release create "$GITHUB_REF_NAME" out/* --generate-notes

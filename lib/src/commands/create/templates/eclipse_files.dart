@@ -30,7 +30,7 @@ String dotClasspath(
 <?xml version="1.0" encoding="UTF-8"?>
 <classpath>
     <classpathentry kind="src" path="src/" />
-	  <classpathentry kind="output" path=".rush/bin"/>
+	  <classpathentry kind="output" path=".capforge/bin"/>
 $classes
 $sources
 </classpath>
