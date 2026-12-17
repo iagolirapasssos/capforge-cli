@@ -147,7 +147,7 @@ String readmeMd(String name) {
   return '''
 # $name
 
-An App Inventor 2 extension created with [CapForge CLI](https://github.com/iagolirapasssos/capforge-cli), based on Rush.
+An App Inventor 2 extension created with [CapForge CLI](https://github.com/iagolirapasssos/capforge-cli).
 
 ## Building
 

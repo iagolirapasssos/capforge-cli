@@ -162,13 +162,18 @@ class MigrateCommand extends Command<int> {
   }
 
   void _deleteOldHiveBoxes() {
-    _fs.dotRushDir
-        .listSync()
-        .where((el) =>
-            p.extension(el.path) == '.hive' || p.extension(el.path) == '.lock')
-        .forEach((el) {
-      el.deleteSync();
-    });
+    // Older projects keep their caches in .rush, newer ones in .capforge.
+    for (final dir in [_fs.dotRushDir, p.join(_fs.cwd, '.rush').asDir()]) {
+      if (!dir.existsSync()) continue;
+      dir
+          .listSync()
+          .where((el) =>
+              p.extension(el.path) == '.hive' ||
+              p.extension(el.path) == '.lock')
+          .forEach((el) {
+        el.deleteSync();
+      });
+    }
   }
 
   bool _isRush1Project() =>
