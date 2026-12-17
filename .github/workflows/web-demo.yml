@@ -3,7 +3,7 @@ name: Web editor demo video
 on:
   push:
     branches: ['web-**']
-    paths: ['web/**', 'tool/web/demo.mjs', '.github/workflows/web-demo.yml']
+    paths: ['web/**', '!web/assets/demo*', 'tool/web/demo.mjs', '.github/workflows/web-demo.yml']
   workflow_dispatch:
 
 permissions:
