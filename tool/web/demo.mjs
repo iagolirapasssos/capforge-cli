@@ -173,6 +173,12 @@ const context = await browser.newContext({
   colorScheme: 'light',
 });
 await context.route('https://api.github.com/**', github);
+// A token so that Build goes ahead; GitHub's API is played by this script.
+await context.addInitScript(() => {
+  const key = 'capforge.web.settings';
+  const s = JSON.parse(localStorage.getItem(key) || '{}');
+  if (!s.token) localStorage.setItem(key, JSON.stringify({ ...s, token: 'ghp_demo', theme: 'light', lang: 'en' }));
+});
 // A visible pointer and captions, since a recording shows neither.
 await context.addInitScript(() => {
   const ready = () => {
@@ -297,6 +303,11 @@ await frame('05-function');
 // 5. Build
 await caption('Press Build: GitHub Actions runs capforge build and sends back the .aix');
 await click(page.locator('#btnBuild'));
+await page.waitForFunction(() => !!window.capforge.S.building, null, { timeout: 8000 }).catch(async () => {
+  await frame('06-not-building');
+  console.log('The build did not start. Visible dialog:', await page.locator('.modal').allInnerTexts().catch(() => []));
+  console.log('Problems:', await page.evaluate(() => JSON.stringify(window.capforge.S.problems)));
+});
 await sleep(2500);
 await frame('06-building');
 await page.waitForFunction(() => !window.capforge.S.building, null, { timeout: 180000 });

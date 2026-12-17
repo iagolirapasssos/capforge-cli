@@ -31,6 +31,7 @@ jobs:
           sleep 1
           node tool/web/demo.mjs http://localhost:8123 "$RUNNER_TEMP/demo"
       - name: Make mp4 and gif
+        if: always() && hashFiles(format('{0}/demo/demo.webm', runner.temp)) != ''
         working-directory: ${{ runner.temp }}/demo
         run: |
           ffmpeg -loglevel error -y -i demo.webm -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -movflags +faststart -an capforge-web-editor.mp4
@@ -44,6 +45,7 @@ jobs:
           name: demo-video
           path: ${{ runner.temp }}/demo/
       - name: Publish to the demo-video branch
+        if: always()
         working-directory: ${{ runner.temp }}/demo
         env:
           GITHUB_TOKEN: ${{ github.token }}
