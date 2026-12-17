@@ -108,6 +108,27 @@ jobs:
           set -e
           grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed [0-9]+ test" "$RUNNER_TEMP/xcodebuild.log" | head -150 || true
           if [ "$status" -ne 0 ]; then
+            # Annotations can be read without the log, so put the reasons there.
+            python3 - "$RUNNER_TEMP/xcodebuild.log" <<'PY'
+          import re, sys
+          lines = open(sys.argv[1], errors="replace").read().splitlines()
+          def emit(title, found):
+              seen = []
+              for l in found:
+                  l = re.sub(r"^.*?/(CapForgeExtensions|tests)/", r"\1/", l.strip())
+                  if l not in seen:
+                      seen.append(l)
+              if seen:
+                  body = "%0A".join(x.replace("%", "%25") for x in seen[:40])
+                  print(f"::error title={title}::{body}")
+              return bool(seen)
+          compile_errors = [l for l in lines if re.search(r"error:", l)]
+          failures = [l for l in lines if re.search(r"XCTAssert|Test Case .* failed|failed \(|Fatal error|Thread .* crashed", l)]
+          a = emit("Swift errors", compile_errors)
+          b = emit("Failed iOS tests", failures)
+          if not (a or b):
+              emit("End of the xcodebuild log", [l for l in lines[-30:] if l.strip()])
+          PY
             echo "::error::The Swift side of the examples failed in the iOS runtime"
             tail -40 "$RUNNER_TEMP/xcodebuild.log"
             exit 1
