@@ -7,6 +7,9 @@ CapForge CLI is a fork of [Rush](https://github.com/shreyashsaitwal/rush-cli), b
 Saitwal and its contributors. Rush builds the Android side; CapForge CLI adds iOS. Like
 Rush, it is free software under the [GNU GPL v3](LICENSE).
 
+[![Open the web editor](https://img.shields.io/badge/Open%20the%20web%20editor-f26b1d?style=for-the-badge)](https://iagolirapasssos.github.io/capforge-cli/editor.html)
+[![Donate](https://img.shields.io/badge/Donate-e0457b?style=for-the-badge)](https://buy.stripe.com/14A8wO2Efb9teHd2JK04802)
+
 ## iOS
 
 Put the iOS side of the extension in the `ios` directory, as Swift files. Each component
@@ -58,9 +61,21 @@ See the [roadmap](ROADMAP.md) for everything that's supported and planned.
 
 ## Start in your browser
 
-To make an extension without installing anything, use the extension editor of
-[CapForge Studio](https://github.com/iagolirapasssos/capforge-studio), which builds it with
-CapForge CLI on GitHub Actions in your own account.
+The [CapForge web editor](https://iagolirapasssos.github.io/capforge-cli/) writes and
+builds extensions with nothing to install and no server:
+
+* **The whole project tree:** create, rename, move and delete files and folders, and drop
+  in JARs, AARs and assets from your computer.
+* **Packages that follow you:** edit a `package` line, rename a folder or the manifest
+  package, and the folders, imports, class names and `AndroidManifest.xml` are updated.
+* **Java, Kotlin and Swift**, with 12 example extensions to start from.
+* **Builds with CapForge CLI on GitHub Actions in your own account.** The editor commits
+  the project to a private `capforge-builds` repository with a GitHub token that stays in
+  your browser, follows the build, brings the `.aix` back and deletes the build branches.
+
+Open it at <https://iagolirapasssos.github.io/capforge-cli/editor.html>. Its source is in
+[`web`](web). [CapForge Studio](https://github.com/iagolirapasssos/capforge-studio) has an
+extension editor too.
 
 ## Installation
 
@@ -122,3 +137,8 @@ The App Inventor runtime bundle is built with `ai2/build-runtime.sh <ai2-tag>`, 
 CapForge CLI is licensed under the GNU General Public License v3.0, like Rush, which it is
 based on. See [LICENSE](LICENSE). The App Inventor runtime it downloads is published by the
 Rush project and is under App Inventor's own license.
+
+## Support
+
+CapForge CLI and the web editor are free. If they help you, you can
+[support the project with a donation](https://buy.stripe.com/14A8wO2Efb9teHd2JK04802).

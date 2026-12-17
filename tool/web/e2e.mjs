@@ -1,0 +1,177 @@
+// Drives the web editor in Chromium and checks the main flows.
+// Usage: node tool/web/e2e.mjs <base-url> <output-dir>
+import { chromium } from 'playwright';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const base = process.argv[2] || 'http://localhost:8123';
+const out = process.argv[3] || 'e2e-out';
+mkdirSync(out, { recursive: true });
+
+const errors = [];
+let failures = 0;
+const check = (cond, msg) => {
+  console.log((cond ? 'ok   ' : 'FAIL ') + msg);
+  if (!cond) failures++;
+};
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 1366, height: 800 }, acceptDownloads: true, locale: 'en-US' });
+const page = await context.newPage();
+page.on('console', (m) => {
+  if (m.type() === 'error') errors.push(m.text());
+});
+page.on('pageerror', (e) => errors.push(String(e)));
+// The editor must not reach anything but its CDNs and GitHub's API.
+await page.route('https://api.github.com/**', (r) => r.fulfill({ status: 401, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"Bad credentials"}' }));
+
+const shot = (name) => page.screenshot({ path: join(out, name + '.png') });
+const files = () => page.evaluate(() => Object.keys(window.capforge.S.project.files).sort());
+const text = (p) => page.evaluate((p) => window.capforge.S.project.files[p], p);
+
+// Landing page
+await page.goto(base + '/index.html');
+await page.waitForLoadState('networkidle');
+check(await page.locator('h1:visible').count() === 1, 'landing shows one title');
+await shot('01-landing');
+await page.click('#theme');
+await shot('02-landing-dark');
+await page.click('#theme');
+
+// Editor, empty
+await page.goto(base + '/editor.html');
+await page.waitForSelector('#welcome:not(.hidden)');
+check(await page.locator('.card-btn').count() >= 4, 'welcome screen has the start cards');
+await shot('03-welcome');
+
+// Examples
+await page.click('#btnExamples');
+await page.waitForSelector('.modal .card-btn');
+check(await page.locator('.modal .card-btn').count() === 12, 'twelve examples');
+await shot('04-examples');
+await page.locator('.modal .card-btn', { hasText: 'Counter' }).first().click();
+await page.waitForSelector('.tab.active');
+check((await page.textContent('.tab.active')).includes('Counter.java'), 'example opens its extension class');
+check((await files()).includes('src/com/capforge/counter/helpers/Direction.java'), 'example has its helper');
+await page.waitForTimeout(600);
+check((await page.textContent('#problemCount')) === '0', 'example has no problems');
+await shot('05-example-open');
+
+// Edit the package line: the whole package moves.
+await page.click('.CodeMirror-line >> nth=0');
+await page.keyboard.press('Control+Home');
+await page.keyboard.press('End');
+for (let i = 0; i < 'counter;'.length; i++) await page.keyboard.press('Backspace');
+await page.keyboard.type('tally;', { delay: 40 });
+await page.click('#tree'); // leaving the editor applies the change
+await page.waitForTimeout(500);
+let f = await files();
+check(f.includes('src/com/capforge/tally/Counter.java'), 'package line edit moved the class');
+check(f.includes('src/com/capforge/tally/helpers/Direction.java'), 'subpackage moved too');
+check(!f.some((p) => p.startsWith('src/com/capforge/counter/')), 'old folder is gone');
+check((await text('src/AndroidManifest.xml')).includes('package="com.capforge.tally"'), 'manifest package updated');
+check((await text('src/com/capforge/tally/Counter.java')).includes('import com.capforge.tally.helpers.Direction;'), 'import updated');
+await shot('06-package-moved');
+
+// Undo from the toast
+const undo = page.locator('.toast button', { hasText: 'Undo' });
+check(await undo.count() > 0, 'undo offered');
+await undo.first().click();
+await page.waitForTimeout(300);
+check((await files()).includes('src/com/capforge/counter/Counter.java'), 'undo restores the old package');
+
+// Rename a folder from the tree context menu.
+await page.locator('#tree .node[data-path="src/com/capforge/counter"]').click({ button: 'right' });
+await page.locator('.menu button', { hasText: 'Rename package' }).click();
+await page.fill('.modal input', 'org.school.counter');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(400);
+f = await files();
+check(f.includes('src/org/school/counter/Counter.java'), 'rename package from the menu');
+check((await text('src/org/school/counter/Counter.java')).startsWith('package org.school.counter;') ||
+  (await text('src/org/school/counter/Counter.java')).includes('\npackage org.school.counter;'), 'package line rewritten');
+
+// Rename the class file: the class, constructor and Swift twin follow.
+await page.locator('#tree .node[data-path="src/org/school/counter/Counter.java"]').click({ button: 'right' });
+await page.locator('.menu button', { hasText: 'Rename' }).first().click();
+await page.fill('.modal input', 'Tally.java');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(400);
+f = await files();
+check(f.includes('src/org/school/counter/Tally.java'), 'file renamed');
+check((await text('src/org/school/counter/Tally.java')).includes('public class Tally'), 'class renamed');
+check(f.includes('ios/Tally.swift'), 'Swift class renamed');
+
+// New file in a package gets a package line.
+await page.locator('#tree .node[data-path="src/org/school/counter"]').click({ button: 'right' });
+await page.locator('.menu button', { hasText: 'New file' }).click();
+await page.fill('.modal input', 'util/Strings.java');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(300);
+check((await text('src/org/school/counter/util/Strings.java') || '').includes('package org.school.counter.util;'), 'new Java file has its package');
+
+// Drag a file to another package folder.
+await page.dragAndDrop('#tree .node[data-path="src/org/school/counter/util/Strings.java"]', '#tree .node[data-path="src/org/school/counter/helpers"]');
+await page.waitForTimeout(400);
+check((await text('src/org/school/counter/helpers/Strings.java') || '').includes('package org.school.counter.helpers;'), 'drag and drop moves the file and its package');
+
+// New project dialog, like the user's Teste project
+await page.click('#btnNew');
+await page.fill('.modal input >> nth=0', 'Teste');
+await page.fill('.modal input >> nth=1', 'com.iagolirapassos');
+await shot('07-new-project');
+await page.locator('.modal .btn.primary').click();
+await page.waitForTimeout(500);
+f = await files();
+for (const p of ['capforge.yml', 'assets/icon.png', 'ios/Teste.swift', 'src/AndroidManifest.xml', 'src/com/iagolirapassos/teste/Teste.java', 'src/proguard-rules.pro', 'AGENTS.md', 'CLAUDE.md', 'README.md']) {
+  check(f.includes(p), 'new project has ' + p);
+}
+await shot('08-new-project-open');
+
+// Search
+await page.click('.side-tab[data-side="search"]');
+await page.fill('#searchInput', 'SimpleFunction');
+await page.waitForTimeout(400);
+check(await page.locator('.sr-line').count() > 0, 'search finds code');
+await page.click('.side-tab[data-side="files"]');
+
+// Export
+const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnExport')]);
+const zipPath = join(out, await dl.suggestedFilename());
+await dl.saveAs(zipPath);
+check(zipPath.endsWith('Teste.zip'), 'export downloads Teste.zip');
+
+// Import it back.
+await page.setInputFiles('#fileZip', zipPath);
+await page.waitForTimeout(800);
+check((await page.textContent('#projectName')) === 'Teste', 'import opens the project');
+
+// Build without a token asks for one; a bad token is reported.
+await page.click('#btnBuild');
+await page.waitForSelector('.modal');
+check((await page.textContent('.modal')).includes('token'), 'build asks for a token');
+await page.fill('.modal input[type=password]', 'ghp_invalid');
+await page.locator('.modal button', { hasText: 'Check' }).click();
+await page.waitForTimeout(500);
+check((await page.textContent('.modal')).includes('refused'), 'a bad token is reported');
+await shot('09-settings');
+await page.keyboard.press('Escape');
+
+// Dark theme and Portuguese
+await page.click('#btnTheme');
+await page.click('#btnLang');
+await page.waitForTimeout(200);
+check((await page.textContent('#btnBuild')).includes('Compilar'), 'Portuguese labels');
+await shot('10-dark-pt');
+
+// Projects persist after a reload.
+await page.reload();
+await page.waitForSelector('.tab.active');
+check((await page.evaluate(() => window.capforge.S.project.name)) === 'Teste', 'last project reopens after reload');
+
+const real = errors.filter((e) => !/401|Bad credentials|Failed to load resource/.test(e));
+check(real.length === 0, 'no errors in the console' + (real.length ? ': ' + real.join(' | ') : ''));
+writeFileSync(join(out, 'console.txt'), errors.join('\n'));
+await browser.close();
+console.log(failures ? `${failures} check(s) failed` : 'all checks passed');
+process.exit(failures ? 1 : 0);

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CapForge: build App Inventor extensions in your browser</title>
+<meta name="description" content="Write and build MIT App Inventor, Kodular and Niotron extensions for Android and iOS in your browser, with no server and nothing to install. Builds run with CapForge CLI on GitHub Actions in your own account.">
+<meta property="og:title" content="CapForge: build App Inventor extensions in your browser">
+<meta property="og:description" content="A full extension editor that compiles with CapForge CLI on GitHub Actions in your own account. No server, nothing to install.">
+<meta property="og:image" content="https://iagolirapasssos.github.io/capforge-cli/assets/banner.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=block" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/landing.css">
+<script>
+  try {
+    const s = JSON.parse(localStorage.getItem('capforge.web.settings') || '{}');
+    document.documentElement.dataset.theme = s.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const l = s.lang || ((navigator.language || '').toLowerCase().startsWith('pt') ? 'pt' : 'en');
+    document.documentElement.lang = l === 'pt' ? 'pt-BR' : 'en';
+  } catch (e) { /* defaults */ }
+</script>
+</head>
+<body>
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/icon.png" alt="">CapForge</a>
+    <div class="links">
+      <a href="#how"><span data-l="en">How it works</span><span data-l="pt">Como funciona</span></a>
+      <a href="#features"><span data-l="en">Features</span><span data-l="pt">Recursos</span></a>
+      <a href="#terminal"><span data-l="en">Terminal</span><span data-l="pt">Terminal</span></a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/iagolirapasssos/capforge-cli">GitHub</a>
+    </div>
+    <div class="right">
+      <button class="icon-btn" id="theme" title="Theme"><span class="ms">dark_mode</span></button>
+      <button class="icon-btn" id="lang" title="Português / English"><span class="ms">translate</span></button>
+      <a class="btn ghost" href="https://buy.stripe.com/14A8wO2Efb9teHd2JK04802" target="_blank" rel="noopener"><span class="ms" style="color:#e0457b">volunteer_activism</span><span class="lbl"><span data-l="en">Donate</span><span data-l="pt">Doar</span></span></a>
+      <a class="btn primary" href="editor.html"><span class="ms">code</span><span class="lbl"><span data-l="en">Open the editor</span><span data-l="pt">Abrir o editor</span></span></a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow"><span class="ms">bolt</span><span data-l="en">No server. Nothing to install.</span><span data-l="pt">Sem servidor. Sem instalar nada.</span></span>
+      <h1 data-l="en">Build App Inventor extensions <em>in your browser</em></h1>
+      <h1 data-l="pt">Compile extensões do App Inventor <em>no navegador</em></h1>
+      <p class="lead" data-l="en">A full editor for Android and iOS extensions. Write Java, Kotlin and Swift, organize the whole project tree, and press Build. CapForge CLI compiles it on GitHub Actions in your own account, and the .aix comes back to your browser.</p>
+      <p class="lead" data-l="pt">Um editor completo para extensões Android e iOS. Escreva em Java, Kotlin e Swift, organize toda a árvore do projeto e clique em Compilar. O CapForge CLI compila no GitHub Actions da sua própria conta, e o .aix volta para o seu navegador.</p>
+      <div class="cta">
+        <a class="btn primary xl" href="editor.html"><span class="ms">rocket_launch</span><span data-l="en">Start building</span><span data-l="pt">Começar agora</span></a>
+        <a class="btn xl" href="editor.html?example=texttools"><span class="ms">auto_awesome_mosaic</span><span data-l="en">Open an example</span><span data-l="pt">Abrir um exemplo</span></a>
+      </div>
+      <div class="trust">
+        <span><span class="ms">check_circle</span>App Inventor, Kodular, Niotron</span>
+        <span><span class="ms">check_circle</span>Android + iOS</span>
+        <span><span class="ms">check_circle</span><span data-l="en">Free and open source</span><span data-l="pt">Gratuito e open source</span></span>
+      </div>
+    </div>
+    <div class="mock" aria-hidden="true">
+      <div class="mock-bar"><i></i><i></i><i></i><b style="margin-left:8px">TextTools</b><span class="b"><span class="ms">construction</span>Build</span></div>
+      <div class="mock-body">
+        <div class="mock-tree">
+          <div><span class="ms">tune</span>capforge.yml</div>
+          <div><span class="ms">folder_open</span>assets</div>
+          <div><span class="ms">folder_open</span>ios</div>
+          <div style="--d:1"><span class="ms">phone_iphone</span>TextTools.swift</div>
+          <div><span class="ms">folder_open</span>src</div>
+          <div style="--d:1"><span class="ms">package_2</span>com/capforge/texttools</div>
+          <div style="--d:2" class="on"><span class="ms">coffee</span>TextTools.java</div>
+          <div style="--d:1"><span class="ms">data_object</span>AndroidManifest.xml</div>
+        </div>
+<div class="mock-code"><span class="k">package</span> com.capforge.texttools;
+
+<span class="a">@Extension</span>(icon = <span class="s">"icon.png"</span>)
+<span class="k">public class</span> TextTools
+    <span class="k">extends</span> AndroidNonvisibleComponent {
+
+  <span class="a">@SimpleFunction</span>(description = <span class="s">"Reverses text"</span>)
+  <span class="k">public</span> String Reverse(String text) {
+    <span class="k">return new</span> StringBuilder(text)
+        .reverse().toString();
+  }
+}</div>
+      </div>
+      <div class="mock-log"><span class="ok"><span class="ms">check_circle</span>com.capforge.texttools.aix</span><span>· 41 s · GitHub Actions</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="block alt" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 data-l="en">How a build works without a server</h2>
+      <h2 data-l="pt">Como a compilação funciona sem servidor</h2>
+      <p data-l="en">The page is static. Your project lives in your browser, and the only service it talks to is GitHub, with a token that never leaves your browser except to go to api.github.com.</p>
+      <p data-l="pt">A página é estática. Seu projeto fica no seu navegador, e o único serviço com que ela conversa é o GitHub, com um token que só sai do navegador para ir a api.github.com.</p>
+    </div>
+    <div class="steps4">
+      <div class="step4"><span class="num">1</span><span class="ms">edit_note</span>
+        <h3 data-l="en">Write</h3><h3 data-l="pt">Escreva</h3>
+        <p data-l="en">Create a project or open one of 12 examples. Every file is saved in this browser as you type.</p>
+        <p data-l="pt">Crie um projeto ou abra um dos 12 exemplos. Cada arquivo é salvo no navegador enquanto você digita.</p></div>
+      <div class="step4"><span class="num">2</span><span class="ms">key</span>
+        <h3 data-l="en">Connect GitHub once</h3><h3 data-l="pt">Conecte o GitHub uma vez</h3>
+        <p data-l="en">Paste a token with the repo and workflow scopes. The editor creates a private capforge-builds repository on your account.</p>
+        <p data-l="pt">Cole um token com as permissões repo e workflow. O editor cria um repositório privado capforge-builds na sua conta.</p></div>
+      <div class="step4"><span class="num">3</span><span class="ms">construction</span>
+        <h3 data-l="en">Press Build</h3><h3 data-l="pt">Clique em Compilar</h3>
+        <p data-l="en">The project is committed to a build branch. GitHub Actions installs CapForge CLI and runs capforge build, live in the console.</p>
+        <p data-l="pt">O projeto vai para uma branch de compilação. O GitHub Actions instala o CapForge CLI e roda capforge build, ao vivo no console.</p></div>
+      <div class="step4"><span class="num">4</span><span class="ms">download</span>
+        <h3 data-l="en">Get the .aix</h3><h3 data-l="pt">Baixe o .aix</h3>
+        <p data-l="en">The .aix and the blocks documentation come back to the editor, and the build branches are deleted.</p>
+        <p data-l="pt">O .aix e a documentação dos blocos voltam para o editor, e as branches da compilação são apagadas.</p></div>
+    </div>
+    <div class="flow">
+      <span class="node2"><span class="ms">web</span><span data-l="en">Your browser</span><span data-l="pt">Seu navegador</span></span>
+      <span class="ms arrow">arrow_forward</span>
+      <span class="node2"><span class="ms">lock</span>you/capforge-builds</span>
+      <span class="ms arrow">arrow_forward</span>
+      <span class="node2"><span class="ms">play_circle</span>GitHub Actions + CapForge CLI</span>
+      <span class="ms arrow">arrow_forward</span>
+      <span class="node2"><span class="ms">deployed_code</span>extension.aix</span>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 data-l="en">A real editor, not a text box</h2>
+      <h2 data-l="pt">Um editor de verdade, não uma caixa de texto</h2>
+      <p data-l="en">Everything the CapForge CLI project layout needs, with the chores done for you.</p>
+      <p data-l="pt">Tudo o que a estrutura de projeto do CapForge CLI precisa, com o trabalho chato feito por você.</p>
+    </div>
+    <div class="features">
+      <div class="feature"><span class="ms">account_tree</span>
+        <h3 data-l="en">The whole project tree</h3><h3 data-l="pt">A árvore inteira do projeto</h3>
+        <p data-l="en">Create, rename, move, duplicate and delete files and folders. Drag files and folders from your computer, including JARs, AARs and assets.</p>
+        <p data-l="pt">Crie, renomeie, mova, duplique e exclua arquivos e pastas. Arraste arquivos e pastas do computador, incluindo JARs, AARs e assets.</p></div>
+      <div class="feature"><span class="ms">auto_fix_high</span>
+        <h3 data-l="en">Packages that follow you</h3><h3 data-l="pt">Pacotes que acompanham você</h3>
+        <p data-l="en">Edit a package line, rename a folder or the manifest package, and the folders, imports, class names and AndroidManifest are updated, with one click to undo.</p>
+        <p data-l="pt">Mude a linha package, renomeie uma pasta ou o pacote do manifest, e as pastas, imports, nomes de classe e o AndroidManifest se ajustam, com um clique para desfazer.</p></div>
+      <div class="feature"><span class="ms">phone_iphone</span>
+        <h3 data-l="en">Android and iOS</h3><h3 data-l="pt">Android e iOS</h3>
+        <p data-l="en">Java or Kotlin for Android, Swift for iOS. The editor shows which components still need their Swift class and writes the starter for you.</p>
+        <p data-l="pt">Java ou Kotlin para Android, Swift para iOS. O editor mostra quais componentes ainda não têm a classe Swift e escreve o começo dela.</p></div>
+      <div class="feature"><span class="ms">auto_awesome_mosaic</span>
+        <h3 data-l="en">12 working examples</h3><h3 data-l="pt">12 exemplos que funcionam</h3>
+        <p data-l="en">Text tools, math, device info, vibration, clipboard, hashing, HTTP, counter with dropdowns, battery, assets, Gson from Maven and a Kotlin greeter.</p>
+        <p data-l="pt">Texto, matemática, informações do aparelho, vibração, área de transferência, hashes, HTTP, contador com menus, bateria, assets, Gson do Maven e um exemplo em Kotlin.</p></div>
+      <div class="feature"><span class="ms">report</span>
+        <h3 data-l="en">Problems before you build</h3><h3 data-l="pt">Problemas antes de compilar</h3>
+        <p data-l="en">Missing manifest, wrong package folder, undeclared assets and dependencies are listed as you type. Build errors link to the right line.</p>
+        <p data-l="pt">Manifest faltando, pasta de pacote errada, assets e dependências não declarados aparecem enquanto você digita. Erros de compilação levam à linha certa.</p></div>
+      <div class="feature"><span class="ms">folder_zip</span>
+        <h3 data-l="en">Your files stay yours</h3><h3 data-l="pt">Seus arquivos continuam seus</h3>
+        <p data-l="en">Import a CapForge or Rush project as a .zip and export it at any time to keep building with the CLI on your computer.</p>
+        <p data-l="pt">Importe um projeto do CapForge ou do Rush em .zip e exporte quando quiser para continuar com o CLI no seu computador.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="token">
+  <div class="wrap two">
+    <div class="sec-head" style="margin:0">
+      <h2 data-l="en">Set up builds in one minute</h2>
+      <h2 data-l="pt">Prepare as compilações em um minuto</h2>
+      <p data-l="en">Builds use the GitHub Actions minutes of your own account. Private repositories get 2,000 free minutes a month on GitHub Free, and one build takes about one minute.</p>
+      <p data-l="pt">As compilações usam os minutos de GitHub Actions da sua conta. Repositórios privados têm 2.000 minutos grátis por mês no GitHub Free, e uma compilação leva cerca de um minuto.</p>
+      <div class="cta" style="margin-top:22px">
+        <a class="btn primary" href="https://github.com/settings/tokens/new?scopes=repo,workflow&amp;description=CapForge%20web%20editor" target="_blank" rel="noopener"><span class="ms">key</span><span data-l="en">Create the token</span><span data-l="pt">Criar o token</span></a>
+        <a class="btn" href="editor.html"><span class="ms">code</span><span data-l="en">Open the editor</span><span data-l="pt">Abrir o editor</span></a>
+      </div>
+    </div>
+    <ol class="token-steps">
+      <li><span data-l="en">Open <b>Create the token</b>. The <code class="i">repo</code> and <code class="i">workflow</code> scopes come ticked.</span><span data-l="pt">Abra <b>Criar o token</b>. As permissões <code class="i">repo</code> e <code class="i">workflow</code> já vêm marcadas.</span></li>
+      <li><span data-l="en">Pick an expiration and press <b>Generate token</b>. Copy it.</span><span data-l="pt">Escolha a validade e clique em <b>Generate token</b>. Copie o token.</span></li>
+      <li><span data-l="en">In the editor, open <b>Settings</b>, paste it and press <b>Check</b>.</span><span data-l="pt">No editor, abra <b>Configurações</b>, cole o token e clique em <b>Verificar</b>.</span></li>
+      <li><span data-l="en">Press <b>Build</b>. The first build creates the private <code class="i">capforge-builds</code> repository.</span><span data-l="pt">Clique em <b>Compilar</b>. A primeira compilação cria o repositório privado <code class="i">capforge-builds</code>.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="block" id="terminal">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 data-l="en">Prefer the terminal?</h2>
+      <h2 data-l="pt">Prefere o terminal?</h2>
+      <p data-l="en">The editor and the CLI use the same project layout. Export a project from the editor and build it on your computer with JDK 17 or newer.</p>
+      <p data-l="pt">O editor e o CLI usam a mesma estrutura de projeto. Exporte um projeto do editor e compile no seu computador com JDK 17 ou mais novo.</p>
+    </div>
+    <div class="terminal-tabs" role="tablist">
+      <button class="on" data-os="win"><span class="ms">desktop_windows</span>Windows</button>
+      <button data-os="nix"><span class="ms">terminal</span>Linux / macOS</button>
+      <button data-os="gha"><span class="ms">play_circle</span>GitHub Actions</button>
+    </div>
+<pre class="term" data-os="win"><span class="cm"># PowerShell: install CapForge CLI</span>
+<span class="p">PS&gt; </span>iwr https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.ps1 -useb | iex
+
+<span class="cm"># Open a new terminal, then create and build an extension</span>
+<span class="p">PS&gt; </span>capforge create MyExtension --package com.example --language java
+<span class="p">PS&gt; </span>cd MyExtension
+<span class="p">PS&gt; </span>capforge build
+<span class="cm"># The .aix is in the out folder</span></pre>
+<pre class="term hidden" data-os="nix"><span class="cm"># Install CapForge CLI</span>
+<span class="p">$ </span>curl -fsSL https://raw.githubusercontent.com/iagolirapasssos/capforge-cli/main/scripts/install/install.sh | bash
+
+<span class="cm"># Add the bin folder the installer prints to your PATH, then:</span>
+<span class="p">$ </span>capforge create MyExtension --package com.example --language java
+<span class="p">$ </span>cd MyExtension
+<span class="p">$ </span>capforge build
+<span class="cm"># The .aix is in out/</span></pre>
+<pre class="term hidden" data-os="gha"><span class="cm"># .github/workflows/build.yml in your extension's repository</span>
+name: Build
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: iagolirapasssos/capforge-cli@v1
+      - run: capforge build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: out/*.aix</pre>
+  </div>
+</section>
+
+<section class="block alt" id="faq">
+  <div class="wrap faq">
+    <div class="sec-head"><h2>FAQ</h2></div>
+    <details><summary><span data-l="en">Why GitHub Actions and not a compiler inside the browser?</span><span data-l="pt">Por que GitHub Actions e não um compilador dentro do navegador?</span><span class="ms">expand_more</span></summary>
+      <p data-l="en">Building an extension needs a Java compiler, the Kotlin compiler, D8 and R8, Maven resolution and the App Inventor runtime: hundreds of megabytes that browsers can't run well. GitHub Actions runs the real CapForge CLI, so the .aix is exactly what you would get on your computer, and nobody has to pay for or trust a build server.</p>
+      <p data-l="pt">Compilar uma extensão exige o compilador Java, o compilador Kotlin, D8 e R8, a resolução do Maven e o runtime do App Inventor: centenas de megabytes que o navegador não roda bem. O GitHub Actions roda o CapForge CLI de verdade, então o .aix é igual ao que você teria no seu computador, e ninguém precisa pagar ou confiar num servidor de compilação.</p></details>
+    <details><summary><span data-l="en">Is my token safe?</span><span data-l="pt">Meu token fica seguro?</span><span class="ms">expand_more</span></summary>
+      <p data-l="en">The token is kept in your browser's local storage and is only sent to api.github.com. This site has no backend. You can remove it in Settings at any time, and revoke it on GitHub.</p>
+      <p data-l="pt">O token fica no armazenamento local do seu navegador e só é enviado para api.github.com. Este site não tem backend. Você pode apagar o token nas Configurações a qualquer momento e revogá-lo no GitHub.</p></details>
+    <details><summary><span data-l="en">Where is my code saved?</span><span data-l="pt">Onde meu código fica salvo?</span><span class="ms">expand_more</span></summary>
+      <p data-l="en">In this browser (IndexedDB). During a build it is committed to a branch of your private capforge-builds repository, which the editor deletes when the build ends. Export a .zip to keep a copy elsewhere.</p>
+      <p data-l="pt">Neste navegador (IndexedDB). Durante a compilação ele vai para uma branch do seu repositório privado capforge-builds, que o editor apaga quando a compilação termina. Exporte um .zip para guardar uma cópia em outro lugar.</p></details>
+    <details><summary><span data-l="en">Does the .aix work in Kodular and Niotron?</span><span data-l="pt">O .aix funciona no Kodular e no Niotron?</span><span class="ms">expand_more</span></summary>
+      <p data-l="en">Yes. CapForge CLI builds against the latest App Inventor release, and the iOS files inside the .aix are ignored by builders that don't use them.</p>
+      <p data-l="pt">Sim. O CapForge CLI compila contra a versão mais recente do App Inventor, e os arquivos iOS dentro do .aix são ignorados pelas plataformas que não os usam.</p></details>
+    <details><summary><span data-l="en">Can I open a Rush project?</span><span data-l="pt">Posso abrir um projeto do Rush?</span><span class="ms">expand_more</span></summary>
+      <p data-l="en">Yes. Import its .zip. Projects with rush.yml keep working, and the editor offers to rename it to capforge.yml.</p>
+      <p data-l="pt">Sim. Importe o .zip. Projetos com rush.yml continuam funcionando, e o editor oferece renomear para capforge.yml.</p></details>
+  </div>
+</section>
+
+<section class="block">
+  <div class="wrap">
+    <div class="donate-box">
+      <span class="ms big2">volunteer_activism</span>
+      <div class="grow">
+        <h2 data-l="en">Keep CapForge free</h2><h2 data-l="pt">Mantenha o CapForge gratuito</h2>
+        <p data-l="en">The editor, the CLI and the examples are free and open source. If they save you time, a donation helps keep them going.</p>
+        <p data-l="pt">O editor, o CLI e os exemplos são gratuitos e open source. Se eles poupam seu tempo, uma doação ajuda a manter o projeto.</p>
+      </div>
+      <a class="btn pink xl" href="https://buy.stripe.com/14A8wO2Efb9teHd2JK04802" target="_blank" rel="noopener"><span class="ms">favorite</span><span data-l="en">Donate</span><span data-l="pt">Doar</span></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>CapForge CLI · GPL v3 · <span data-l="en">based on</span><span data-l="pt">baseado no</span> <a href="https://github.com/shreyashsaitwal/rush-cli">Rush</a></span>
+    <span class="grow"></span>
+    <a href="https://github.com/iagolirapasssos/capforge-cli">GitHub</a>
+    <a href="https://github.com/iagolirapasssos/capforge-cli/tree/main/docs"><span data-l="en">Documentation</span><span data-l="pt">Documentação</span></a>
+    <a href="https://buy.stripe.com/14A8wO2Efb9teHd2JK04802"><span data-l="en">Donate</span><span data-l="pt">Doar</span></a>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    const KEY = 'capforge.web.settings';
+    const get = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
+    const put = (k, v) => { const s = get(); s[k] = v; localStorage.setItem(KEY, JSON.stringify(s)); };
+    const themeIcon = () => { document.querySelector('#theme .ms').textContent = document.documentElement.dataset.theme === 'dark' ? 'light_mode' : 'dark_mode'; };
+    themeIcon();
+    document.getElementById('theme').onclick = () => {
+      const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t; put('theme', t); themeIcon();
+    };
+    document.getElementById('lang').onclick = () => {
+      const pt = !document.documentElement.lang.startsWith('pt');
+      document.documentElement.lang = pt ? 'pt-BR' : 'en'; put('lang', pt ? 'pt' : 'en');
+    };
+    const tabs = document.querySelectorAll('.terminal-tabs button');
+    tabs.forEach((b) => b.onclick = () => {
+      tabs.forEach((x) => x.classList.toggle('on', x === b));
+      document.querySelectorAll('pre.term').forEach((p) => p.classList.toggle('hidden', p.dataset.os !== b.dataset.os));
+    });
+    document.querySelectorAll('pre.term').forEach((pre) => {
+      const btn = document.createElement('button');
+      btn.className = 'copy';
+      btn.innerHTML = '<span class="ms">content_copy</span>Copy';
+      btn.onclick = () => {
+        const text = [...pre.childNodes].filter((n) => !(n.classList && (n.classList.contains('p') || n.classList.contains('copy')))).map((n) => n.textContent).join('')
+          .split('\n').filter((l) => !l.trim().startsWith('#') || pre.dataset.os === 'gha').join('\n').trim();
+        navigator.clipboard.writeText(text).then(() => { btn.lastChild.textContent = 'Copied'; setTimeout(() => (btn.lastChild.textContent = 'Copy'), 1500); });
+      };
+      pre.append(btn);
+    });
+  })();
+</script>
+</body>
+</html>

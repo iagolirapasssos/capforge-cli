@@ -1,0 +1,83 @@
+name: Web editor
+
+on:
+  push:
+    branches: [main, 'web-**']
+    paths: ['web/**', 'tool/web/**', 'action.yml', '.github/workflows/web.yml']
+  pull_request:
+    paths: ['web/**', 'tool/web/**', 'action.yml', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Templates are up to date
+        run: |
+          python3 tool/web/gen_templates.py
+          git diff --exit-code web/js/templates-data.js
+      - name: Refactoring tests
+        run: node --test "tool/web/test/*.test.mjs"
+
+  examples:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ./
+      - name: Write the example projects
+        run: node tool/web/build_examples.mjs "$RUNNER_TEMP/examples"
+      - name: Build every example
+        shell: bash
+        run: |
+          set -u
+          failed=()
+          mkdir -p aix
+          for dir in "$RUNNER_TEMP"/examples/*/; do
+            name=$(basename "$dir")
+            echo "::group::$name"
+            if (cd "$dir" && capforge build); then
+              cp "$dir"/out/*.aix aix/
+            else
+              failed+=("$name")
+            fi
+            echo "::endgroup::"
+          done
+          ls -la aix
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "::error::These examples did not build: ${failed[*]}"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: example-extensions
+          path: aix/
+
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          cd tool/web
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Test the editor in Chromium
+        run: |
+          python3 -m http.server 8123 --directory web > /dev/null 2>&1 &
+          sleep 1
+          node tool/web/e2e.mjs http://localhost:8123 "$RUNNER_TEMP/e2e"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-e2e
+          path: ${{ runner.temp }}/e2e/

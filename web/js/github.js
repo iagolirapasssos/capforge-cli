@@ -1,0 +1,284 @@
+// Builds an extension with CapForge CLI on GitHub Actions, in a private repository of
+// the user's own account. Nothing runs on a server of ours: the browser talks to the
+// GitHub API with the user's token, which never leaves this browser except to GitHub.
+//
+// 1. The project is committed (Git Data API) to a new branch build/<id> of the builds
+//    repository, together with a workflow that runs `capforge build`.
+// 2. The push starts the workflow, which commits out/, build.log and status.json to
+//    the branch result/<id>.
+// 3. The browser reads that branch through the API (CORS works there; Actions
+//    artifacts can't be downloaded from a browser) and deletes both branches.
+
+const API = 'https://api.github.com';
+export const TOKEN_URL = 'https://github.com/settings/tokens/new?scopes=repo,workflow&description=CapForge%20web%20editor';
+
+/** The workflow that runs in the builds repository. */
+export function buildWorkflow(cliVersion = 'latest') {
+  return `name: CapForge build
+run-name: CapForge build \${{ github.ref_name }}
+
+on:
+  push:
+    branches: ['build/**']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up CapForge CLI
+        uses: iagolirapasssos/capforge-cli@v1
+        with:
+          version: ${cliVersion || 'latest'}
+      - name: Build extension
+        id: build
+        shell: bash
+        run: |
+          set -o pipefail
+          args=$(cat .capforge-web/args 2>/dev/null || true)
+          rm -rf .capforge-web
+          capforge build $args 2>&1 | tee build.log
+      - name: Publish result
+        if: always()
+        shell: bash
+        env:
+          OUTCOME: \${{ steps.build.outcome }}
+          GITHUB_TOKEN: \${{ github.token }}
+        run: |
+          id="\${GITHUB_REF_NAME#build/}"
+          result="$RUNNER_TEMP/result"
+          mkdir -p "$result/out"
+          if [ -d out ]; then cp -R out/. "$result/out/"; fi
+          if [ -f build.log ]; then cp build.log "$result/"; else echo "The build did not start. See the workflow run." > "$result/build.log"; fi
+          version=$( (capforge --version 2>/dev/null || true) | grep -Eo '[0-9]+\\.[0-9]+\\.[0-9]+' | head -1)
+          printf '{"outcome":"%s","cli":"%s","run":"%s"}\\n' "$OUTCOME" "$version" "$GITHUB_RUN_ID" > "$result/status.json"
+          cd "$result"
+          git init -q
+          git config user.name "CapForge web editor"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Result of build $id"
+          git push -q "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/result/$id"
+`;
+}
+
+function b64(bytes) {
+  let s = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) s += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  return btoa(s);
+}
+
+function unb64(text) {
+  const bin = atob(text.replace(/\n/g, ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export class GitHubError extends Error {
+  constructor(status, message, scopes) {
+    super(message);
+    this.status = status;
+    this.scopes = scopes;
+  }
+}
+
+export class Builder {
+  /** @param {{token: string, repo?: string, owner?: string}} opts */
+  constructor({ token, repo = 'capforge-builds', owner = '' }) {
+    this.token = token;
+    this.repo = repo;
+    this.owner = owner;
+  }
+
+  get slug() {
+    return `${this.owner}/${this.repo}`;
+  }
+
+  async api(method, path, body, { raw = false, allow = [] } = {}) {
+    const res = await fetch(API + path, {
+      method,
+      headers: {
+        Authorization: `Bearer ${this.token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
+    });
+    if (allow.includes(res.status)) return { status: res.status };
+    if (!res.ok) {
+      let msg = res.statusText;
+      try {
+        const j = await res.json();
+        msg = j.message || msg;
+        if (j.errors) msg += ': ' + j.errors.map((e) => e.message || e.code || JSON.stringify(e)).join('; ');
+      } catch (e) { /* not JSON */ }
+      throw new GitHubError(res.status, msg, res.headers.get('x-oauth-scopes'));
+    }
+    if (raw) return res;
+    if (res.status === 204) return null;
+    return res.json();
+  }
+
+  /** The signed-in user and the token's scopes (classic tokens only). */
+  async whoami() {
+    const res = await this.api('GET', '/user', null, { raw: true });
+    const user = await res.json();
+    if (!this.owner) this.owner = user.login;
+    return { login: user.login, avatar: user.avatar_url, name: user.name, scopes: res.headers.get('x-oauth-scopes') };
+  }
+
+  /** Makes sure the private builds repository exists and has a first commit. */
+  async ensureRepo(onLog = () => {}) {
+    if (!this.owner) await this.whoami();
+    const found = await this.api('GET', `/repos/${this.slug}`, null, { allow: [404] });
+    if (found.status === 404) {
+      onLog('repoCreate');
+      await this.api('POST', '/user/repos', {
+        name: this.repo,
+        private: true,
+        auto_init: true,
+        description: 'Builds of the CapForge web editor (https://iagolirapasssos.github.io/capforge-cli/). Safe to delete.',
+      });
+      // The first commit can take a moment to be visible.
+      for (let i = 0; i < 10; i++) {
+        const head = await this.api('GET', `/repos/${this.slug}/commits?per_page=1`, null, { allow: [409, 404] });
+        if (!head.status) break;
+        await sleep(1500);
+      }
+    } else {
+      const head = await this.api('GET', `/repos/${this.slug}/commits?per_page=1`, null, { allow: [409] });
+      if (head.status === 409) {
+        // An empty repository: the Git Data API needs a first commit.
+        await this.api('PUT', `/repos/${this.slug}/contents/README.md`, {
+          message: 'Start the builds repository',
+          content: btoa('# CapForge builds\n\nBuilds of the CapForge web editor. Safe to delete.\n'),
+        });
+      }
+    }
+  }
+
+  /**
+   * Commits the project to build/<id>, which starts the workflow.
+   * @param {Record<string, string|Uint8Array>} files
+   */
+  async start(files, { optimize = false, cliVersion = 'latest', onLog = () => {} } = {}) {
+    await this.ensureRepo(onLog);
+    const id = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 7);
+    onLog('upload');
+    const tree = [];
+    const skip = (p) => p.startsWith('.github/') || p.startsWith('out/') || p.startsWith('.capforge/') || p.startsWith('.rush/');
+    for (const [path, data] of Object.entries(files)) {
+      if (skip(path)) continue;
+      if (typeof data === 'string') {
+        tree.push({ path, mode: '100644', type: 'blob', content: data });
+      } else {
+        const blob = await this.api('POST', `/repos/${this.slug}/git/blobs`, { content: b64(data), encoding: 'base64' });
+        tree.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
+      }
+    }
+    tree.push({ path: '.github/workflows/capforge-build.yml', mode: '100644', type: 'blob', content: buildWorkflow(cliVersion) });
+    tree.push({ path: '.capforge-web/args', mode: '100644', type: 'blob', content: optimize ? '--optimize\n' : '\n' });
+    const t = await this.api('POST', `/repos/${this.slug}/git/trees`, { tree });
+    const commit = await this.api('POST', `/repos/${this.slug}/git/commits`, {
+      message: `Build ${id}`,
+      tree: t.sha,
+      parents: [],
+    });
+    onLog('dispatch');
+    await this.api('POST', `/repos/${this.slug}/git/refs`, { ref: `refs/heads/build/${id}`, sha: commit.sha });
+    return { id, sha: commit.sha };
+  }
+
+  /** The workflow run of a build, once GitHub has created it. */
+  async findRun(id, sha) {
+    const runs = await this.api('GET', `/repos/${this.slug}/actions/runs?branch=${encodeURIComponent('build/' + id)}&per_page=5`);
+    return (runs.workflow_runs || []).find((r) => r.head_sha === sha) || (runs.workflow_runs || [])[0] || null;
+  }
+
+  async jobs(runId) {
+    const j = await this.api('GET', `/repos/${this.slug}/actions/runs/${runId}/jobs`);
+    return j.jobs || [];
+  }
+
+  /**
+   * Waits for the build, calling onProgress({stage, run, steps}) as it goes.
+   * Resolves with the result: { outcome, log, outputs: [{name, bytes}], run }.
+   */
+  async wait(id, sha, { onProgress = () => {}, signal } = {}) {
+    let run = null;
+    const started = Date.now();
+    while (!run) {
+      if (signal && signal.aborted) throw new Error('aborted');
+      run = await this.findRun(id, sha);
+      if (!run) {
+        if (Date.now() - started > 120000) {
+          throw new Error('noRun');
+        }
+        onProgress({ stage: 'queued' });
+        await sleep(3000);
+      }
+    }
+    while (true) {
+      if (signal && signal.aborted) throw new Error('aborted');
+      const jobs = await this.jobs(run.id).catch(() => []);
+      const steps = jobs.flatMap((j) => j.steps || []);
+      onProgress({ stage: run.status === 'queued' ? 'queued' : 'running', run, steps });
+      if (run.status === 'completed') break;
+      await sleep(4000);
+      run = await this.api('GET', `/repos/${this.slug}/actions/runs/${run.id}`);
+    }
+    onProgress({ stage: 'download', run });
+    const result = await this.readResult(id);
+    if (!result) {
+      return { outcome: run.conclusion || 'failure', log: '', outputs: [], run, missing: true };
+    }
+    return { ...result, run };
+  }
+
+  /** Reads result/<id>. Returns null if the workflow didn't publish it. */
+  async readResult(id) {
+    let tree = null;
+    for (let i = 0; i < 5 && !tree; i++) {
+      const res = await this.api('GET', `/repos/${this.slug}/git/trees/${encodeURIComponent('result/' + id)}?recursive=1`, null, { allow: [404, 409, 422] });
+      if (!res.status) tree = res;
+      else await sleep(2000);
+    }
+    if (!tree) return null;
+    const blob = async (sha) => unb64((await this.api('GET', `/repos/${this.slug}/git/blobs/${sha}`)).content);
+    const dec = new TextDecoder();
+    let status = {};
+    let log = '';
+    const outputs = [];
+    for (const e of tree.tree) {
+      if (e.type !== 'blob') continue;
+      if (e.path === 'status.json') status = JSON.parse(dec.decode(await blob(e.sha)));
+      else if (e.path === 'build.log') log = dec.decode(await blob(e.sha));
+      else if (e.path.startsWith('out/')) outputs.push({ name: e.path.slice(4), bytes: await blob(e.sha) });
+    }
+    return { outcome: status.outcome || 'failure', cli: status.cli || '', log, outputs };
+  }
+
+  /** Deletes the branches of a build. */
+  async cleanup(id) {
+    for (const ref of [`build/${id}`, `result/${id}`]) {
+      await this.api('DELETE', `/repos/${this.slug}/git/refs/heads/${ref}`, null, { allow: [404, 422] }).catch(() => {});
+    }
+  }
+
+  /** Lists leftover build branches, to clean the repository. */
+  async leftovers() {
+    const refs = await this.api('GET', `/repos/${this.slug}/git/matching-refs/heads/`, null, { allow: [404] });
+    if (refs.status) return [];
+    return refs.map((r) => r.ref.replace('refs/heads/', '')).filter((r) => /^(build|result)\//.test(r));
+  }
+}
