@@ -31,9 +31,10 @@ jobs:
           sleep 1
           node tool/web/demo.mjs http://localhost:8123 "$RUNNER_TEMP/demo"
       - name: Make mp4 and gif
-        if: always() && hashFiles(format('{0}/demo/demo.webm', runner.temp)) != ''
+        if: always()
         working-directory: ${{ runner.temp }}/demo
         run: |
+          [ -f demo.webm ] || exit 0
           ffmpeg -loglevel error -y -i demo.webm -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -movflags +faststart -an capforge-web-editor.mp4
           ffmpeg -loglevel error -y -i demo.webm -vf "fps=10,scale=960:-1:flags=lanczos,palettegen=stats_mode=diff" palette.png
           ffmpeg -loglevel error -y -i demo.webm -i palette.png -lavfi "fps=10,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4" capforge-web-editor.gif
@@ -50,6 +51,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
+          [ -d . ] && [ -n "$(ls -A)" ] || exit 0
           git init -q
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
