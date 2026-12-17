@@ -52,7 +52,7 @@ await shot('04-examples');
 await page.locator('.modal .card-btn', { hasText: 'Counter' }).first().click();
 await page.waitForSelector('.tab.active');
 check((await page.textContent('.tab.active')).includes('Counter.java'), 'example opens its extension class');
-check((await files()).includes('src/com/capforge/counter/helpers/Direction.java'), 'example has its helper');
+check((await files()).includes('src/com/capforge/counter/helpers/CountDirection.java'), 'example has its helper');
 await page.waitForTimeout(600);
 check((await page.textContent('#problemCount')) === '0', 'example has no problems');
 await shot('05-example-open');
@@ -67,10 +67,10 @@ await page.click('#tree'); // leaving the editor applies the change
 await page.waitForTimeout(500);
 let f = await files();
 check(f.includes('src/com/capforge/tally/Counter.java'), 'package line edit moved the class');
-check(f.includes('src/com/capforge/tally/helpers/Direction.java'), 'subpackage moved too');
+check(f.includes('src/com/capforge/tally/helpers/CountDirection.java'), 'subpackage moved too');
 check(!f.some((p) => p.startsWith('src/com/capforge/counter/')), 'old folder is gone');
 check((await text('src/AndroidManifest.xml')).includes('package="com.capforge.tally"'), 'manifest package updated');
-check((await text('src/com/capforge/tally/Counter.java')).includes('import com.capforge.tally.helpers.Direction;'), 'import updated');
+check((await text('src/com/capforge/tally/Counter.java')).includes('import com.capforge.tally.helpers.CountDirection;'), 'import updated');
 await shot('06-package-moved');
 
 // Undo from the toast
@@ -177,6 +177,15 @@ await page.fill('#searchInput', 'SimpleFunction');
 await page.waitForTimeout(400);
 check(await page.locator('.sr-line').count() > 0, 'search finds code');
 await page.click('.side-tab[data-side="files"]');
+
+// Build logs can be hidden and shown again.
+await page.evaluate(() => window.capforge.logBuildOutput('BUILD SUCCESSFUL\nwarning: unused\nerror: missing'));
+check(await page.locator('#console .build-log:not(.collapsed)').count() === 1, 'build log is shown');
+await page.$eval('#btnToggleLog', (b) => b.click());
+check(await page.locator('#console .build-log.collapsed').count() === 1, 'the button hides build logs');
+check(await page.evaluate(() => window.capforge.S.settings.showLogs === false), 'hiding logs is saved');
+await page.$eval('#btnToggleLog', (b) => b.click());
+check(await page.locator('#console .build-log:not(.collapsed)').count() === 1, 'the button shows them again');
 
 // Export
 const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnExport')]);

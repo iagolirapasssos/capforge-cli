@@ -12,8 +12,8 @@ test('the editor keeps packages, folders and classes in step', () => {
   let p = proj('counter');
   let s = R.movePath(p, 'src/com/capforge/counter', 'src/com/acme/contador', true);
   assert(p.files['src/com/acme/contador/Counter.java']?.includes('package com.acme.contador;'), 'folder rename moves + package line');
-  assert(p.files['src/com/acme/contador/helpers/Direction.java']?.includes('package com.acme.contador.helpers;'), 'subpackage follows');
-  assert(p.files['src/com/acme/contador/Counter.java'].includes('import com.acme.contador.helpers.Direction;'), 'import updated');
+  assert(p.files['src/com/acme/contador/helpers/CountDirection.java']?.includes('package com.acme.contador.helpers;'), 'subpackage follows');
+  assert(p.files['src/com/acme/contador/Counter.java'].includes('import com.acme.contador.helpers.CountDirection;'), 'import updated');
   assert(R.manifestPackage(p) === 'com.acme.contador', 'manifest follows');
   assert(!Object.keys(p.files).some(k => k.startsWith('src/com/capforge')), 'old dir gone');
 
@@ -23,17 +23,17 @@ test('the editor keeps packages, folders and classes in step', () => {
   p.files[f] = p.files[f].replace('package com.capforge.counter;', 'package br.edu.teste;');
   let r = R.syncSourceWithText(p, f);
   assert(r && r.whole && r.path === 'src/br/edu/teste/Counter.java', 'package line edit moves whole package ' + JSON.stringify(r && r.path));
-  assert(p.files['src/br/edu/teste/helpers/Direction.java']?.includes('package br.edu.teste.helpers;'), 'helper moved with it');
-  assert(p.files['src/br/edu/teste/Counter.java'].includes('import br.edu.teste.helpers.Direction;'), 'import fixed');
+  assert(p.files['src/br/edu/teste/helpers/CountDirection.java']?.includes('package br.edu.teste.helpers;'), 'helper moved with it');
+  assert(p.files['src/br/edu/teste/Counter.java'].includes('import br.edu.teste.helpers.CountDirection;'), 'import fixed');
   assert(R.manifestPackage(p) === 'br.edu.teste', 'manifest updated');
 
   // 3. Edit package of helper only -> single file move + import fix
   p = proj('counter');
-  f = 'src/com/capforge/counter/helpers/Direction.java';
+  f = 'src/com/capforge/counter/helpers/CountDirection.java';
   p.files[f] = p.files[f].replace('package com.capforge.counter.helpers;', 'package com.capforge.counter.options;');
   r = R.syncSourceWithText(p, f);
-  assert(r && r.path === 'src/com/capforge/counter/options/Direction.java', 'helper move');
-  assert(p.files['src/com/capforge/counter/Counter.java'].includes('import com.capforge.counter.options.Direction;'), 'importer updated');
+  assert(r && r.path === 'src/com/capforge/counter/options/CountDirection.java', 'helper move');
+  assert(p.files['src/com/capforge/counter/Counter.java'].includes('import com.capforge.counter.options.CountDirection;'), 'importer updated');
   assert(R.manifestPackage(p) === 'com.capforge.counter', 'manifest unchanged');
 
   // 4. Rename class via file rename
@@ -60,9 +60,9 @@ test('the editor keeps packages, folders and classes in step', () => {
 
   // 7. Move a java file by dragging to another folder
   p = proj('counter');
-  R.movePath(p, 'src/com/capforge/counter/helpers/Direction.java', 'src/com/capforge/counter/Direction.java', false);
-  assert(p.files['src/com/capforge/counter/Direction.java'].includes('package com.capforge.counter;'), 'drag move fixes package');
-  assert(p.files['src/com/capforge/counter/Counter.java'].includes('import com.capforge.counter.Direction;'), 'drag move fixes import');
+  R.movePath(p, 'src/com/capforge/counter/helpers/CountDirection.java', 'src/com/capforge/counter/CountDirection.java', false);
+  assert(p.files['src/com/capforge/counter/CountDirection.java'].includes('package com.capforge.counter;'), 'drag move fixes package');
+  assert(p.files['src/com/capforge/counter/Counter.java'].includes('import com.capforge.counter.CountDirection;'), 'drag move fixes import');
 
   // 8. Kotlin package line
   p = proj('greeter');

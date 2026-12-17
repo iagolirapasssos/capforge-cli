@@ -2043,10 +2043,47 @@ function log(text, cls = '') {
 
 const LOC_RE = /((?:src|ios|assets|deps|res)\/[\w./$-]+?\.(?:java|kt|swift|xml|yml|pro)|capforge\.yml|rush\.yml)(?::(\d+))?(?::(\d+))?/g;
 
+/** Build logs are shown unless the user hid them. */
+function logsShown() {
+  return S.settings.showLogs !== false;
+}
+
+function setLogsShown(show) {
+  S.settings.showLogs = show;
+  saveSettings();
+  applyLogsShown();
+}
+
+function applyLogsShown() {
+  const show = logsShown();
+  $$('#console .build-log').forEach((b) => {
+    b.classList.toggle('collapsed', !show);
+    b.querySelector('.log-head').setAttribute('aria-expanded', String(show));
+  });
+  const btn = $('#btnToggleLog');
+  if (btn) {
+    btn.querySelector('.ms').textContent = show ? 'visibility' : 'visibility_off';
+    btn.title = t(show ? 'hideLogs' : 'showLogs');
+    btn.setAttribute('aria-pressed', String(!show));
+  }
+}
+
 function logBuildOutput(text) {
   const c = $('#console');
-  const clean = text.replace(/\x1b\[[0-9;]*m/g, '');
-  for (const raw of clean.split('\n')) {
+  const clean = text.replace(/\x1b\[[0-9;]*m/g, '').replace(/\n+$/, '');
+  const lines = clean.split('\n');
+  const body = h('div', { class: 'log-body' });
+  const label = h('span', { class: 'log-label' });
+  const head = h('button', { class: 'log-head', type: 'button', 'aria-expanded': String(logsShown()) },
+    icon('chevron_right', 'chev'), label);
+  const box = h('div', { class: 'build-log' + (logsShown() ? '' : ' collapsed') }, head, body);
+  head.addEventListener('click', () => {
+    box.classList.toggle('collapsed');
+    head.setAttribute('aria-expanded', String(!box.classList.contains('collapsed')));
+  });
+  let errors = 0;
+  let warnings = 0;
+  for (const raw of lines) {
     const line = raw.replace(/^.*?\/home\/runner\/work\/[^/]+\/[^/]+\//, '').replace(/file:\/\/\/home\/runner\/work\/[^/]+\/[^/]+\//g, '');
     let cls = '';
     if (/\b(error|failed|exception|e:)\b|^\s*e: |✗|ERROR/i.test(line)) cls = 'e';
@@ -2068,8 +2105,16 @@ function logBuildOutput(text) {
       last = m.index + m[0].length;
     }
     div.append(line.slice(last));
-    c.append(div);
+    if (cls === 'e') errors++;
+    if (cls === 'w') warnings++;
+    body.append(div);
   }
+  const parts = [t('logLines', lines.length)];
+  if (errors) parts.push(t('logErrors', errors));
+  if (warnings) parts.push(t('logWarnings', warnings));
+  label.textContent = t('buildLogTitle') + ' \u00b7 ' + parts.join(' \u00b7 ');
+  if (errors) label.classList.add('e');
+  c.append(box);
   c.scrollTop = c.scrollHeight;
 }
 
@@ -2189,7 +2234,6 @@ async function build() {
     });
     const seconds = Math.round((Date.now() - started) / 1000);
     if (result.log) {
-      log(t('buildLog'), 'i');
       logBuildOutput(result.log);
     }
     if (result.missing) log(t('noResult'), 'e');
@@ -2561,6 +2605,7 @@ function wire() {
     applyI18n();
     renderAll();
     renderOutputs();
+    applyLogsShown();
     if (!S.active) showWelcome();
     setSaved('saved');
   });
@@ -2587,6 +2632,8 @@ function wire() {
     setSteps([]);
   });
   $('#btnToggleBottom').addEventListener('click', toggleBottom);
+  $('#btnToggleLog').addEventListener('click', () => setLogsShown(!logsShown()));
+  applyLogsShown();
   $$('.bottom-tab').forEach((b) => b.addEventListener('click', () => showBottom(b.dataset.bottom)));
   $$('.side-tab').forEach((b) => b.addEventListener('click', () => {
     $$('.side-tab').forEach((x) => x.classList.toggle('active', x === b));
@@ -2691,4 +2738,4 @@ start().catch((e) => {
 });
 
 // Exposed for tests and the demo recorder.
-window.capforge = { S, openFile, build, movePathCommand, renamePackageCommand, createProject, exampleFiles, syncActive, addFiles };
+window.capforge = { S, openFile, build, movePathCommand, renamePackageCommand, createProject, exampleFiles, syncActive, addFiles, logBuildOutput };

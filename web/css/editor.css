@@ -170,6 +170,14 @@ body { overflow: hidden; }
 .console .w { color: var(--warn); }
 .console .s { color: var(--ok); }
 .console .i { color: var(--info); }
+.console .build-log { margin: 4px 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.console .log-head { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 10px; cursor: pointer; background: var(--surface-2); color: var(--text-2); font-family: var(--mono); font-size: 12px; }
+.console .log-head:hover { color: var(--text); }
+.console .log-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.console .log-head .chev { font-size: 18px; transition: transform .15s; transform: rotate(90deg); }
+.console .build-log.collapsed .chev { transform: none; }
+.console .log-body { padding: 6px 10px; }
+.console .build-log.collapsed .log-body { display: none; }
 .console a.loc { color: var(--info); text-decoration: underline; cursor: pointer; }
 .prob { display: flex; align-items: flex-start; gap: 8px; padding: 7px 14px; cursor: pointer; border-bottom: 1px solid var(--border); font-size: 13px; }
 .prob:hover { background: var(--hover); }

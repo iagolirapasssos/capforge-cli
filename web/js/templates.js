@@ -262,13 +262,18 @@ export function swiftSource(name) {
     super.init(container)
   }
 
-  /// Returns the sum of all integers from the given list.
+  /// Returns the sum of all integers from the given list. Like the Android
+  /// side, an item that isn't a whole number stops the sum with an error.
   @objc public func SumAll(_ listOfInts: YailList) -> Int32 {
     var sum: Int32 = 0
     for item in listOfInts {
-      if let number = item as? NSNumber {
-        sum += number.int32Value
+      let text = (item as? NSNumber)?.stringValue ?? "\\(item)"
+      guard let number = Int32(text) else {
+        _form?.dispatchErrorOccurredEvent(self, "SumAll", ErrorMessage.ERROR_EXTENSION_ERROR,
+            1, "${name}", "\\(text) is not a whole number.")
+        return 0
       }
+      sum = sum &+ number
     }
     return sum
   }

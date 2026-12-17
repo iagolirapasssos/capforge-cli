@@ -30,10 +30,14 @@ it with R8. See [Building](building.md#optimizing).
 
 ## capforge ios
 
-Writes a Swift class in `ios/` for each component that has none, with an `@objc` member
-for every block of the last build. Run `capforge build` first. `capforge build` packs
-`ios/*.swift` into the AIX as `<package>/ios/`, for CapForge Studio's iOS builds, and warns
-about components and blocks that have no Swift code.
+Writes the iOS code that is missing from the last build: a Swift class in `ios/` for each
+component, with an `@objc` member for every block, a Swift class for each dropdown, and an
+`ios/Info.plist` with a usage text to fill in for each Android permission iOS also asks
+about. Run `capforge build` first. `capforge build` packs `ios/` into the AIX as
+`<package>/ios/`, for CapForge Studio's iOS builds, and warns about components, blocks and
+dropdowns without Swift code, names App Inventor's iOS runtime already uses, and
+privacy-protected features without their usage text. See
+[Writing extensions](writing-extensions.md#ios).
 
 ## capforge clean
 

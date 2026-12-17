@@ -177,7 +177,7 @@ Don't use `Continuation<T>` for slow work: App Inventor reads its result as soon
 
 ### Dropdowns
 
-An enum implementing `OptionList`, in a directory named `helpers` (for example `src/com/example/counter/helpers/Direction.java`). Elsewhere the build fails. Each constant's Javadoc becomes its description; `@Default` marks the default.
+An enum implementing `OptionList`, in a directory named `helpers` (for example `src/com/example/counter/helpers/CountDirection.java`). Elsewhere the build fails. Each constant's Javadoc becomes its description; `@Default` marks the default.
 
 ```java
 package com.example.counter.helpers;
@@ -185,7 +185,7 @@ package com.example.counter.helpers;
 import com.google.appinventor.components.common.Default;
 import com.google.appinventor.components.common.OptionList;
 
-public enum Direction implements OptionList<String> {
+public enum CountDirection implements OptionList<String> {
   /** Counts upwards. */
   @Default
   Up("up"),
@@ -194,7 +194,7 @@ public enum Direction implements OptionList<String> {
 
   private final String value;
 
-  Direction(String value) {
+  CountDirection(String value) {
     this.value = value;
   }
 
@@ -204,7 +204,7 @@ public enum Direction implements OptionList<String> {
 }
 ```
 
-Use the enum as a parameter or return type, or keep the underlying type and add `@Options(Direction.class)` to the parameter or getter.
+Use the enum as a parameter or return type, or keep the underlying type and add `@Options(CountDirection.class)` to the parameter or getter.
 
 ### Assets
 
@@ -284,6 +284,18 @@ Layouts, drawables, strings and colors go in `res/`, laid out as in Android. Use
 ## Optimizing
 
 `capforge build --optimize` shrinks and obfuscates with R8 (in ProGuard compatibility mode) and writes `out/<package>.mapping.txt`. CapForge CLI moves optimized classes under `<package>.repacked` itself, so never set `-repackageclasses`. A `Missing class` error means shipped code uses a class nothing ships: add its library to `dependencies`, or `-dontwarn` it if that code never runs. Add `-keep` rules to `src/proguard-rules.pro` for classes reached by reflection.
+
+## iOS
+
+The iOS side is optional: without it the extension works on Android and in MIT App Inventor. It goes in `ios/` and runs in App Inventor's iOS runtime (AIComponentKit) in CapForge Studio's iOS builds. `capforge ios` writes what is missing; `capforge build` warns about the rest.
+
+- One Swift class per component, same name, subclassing `NonvisibleComponent`, with an `@objc` member per block, named like the block. Events call `EventDispatcher.dispatchEvent(of: self, called: "Name", arguments: ...)`.
+- Don't reuse names of AIComponentKit types (`Form`, `Button`, `Direction`, `Component`...) for components, dropdowns or top-level Swift types: the build fails or the blocks reach the wrong class. Prefix them or nest them in the component class.
+- Each dropdown needs a Swift class with the enum's name: `@objc public class X: NSObject, OptionList` with an `@objc public static let` per constant (same name and value), `fromUnderlyingValue(_:)` and `toUnderlyingValue()`.
+- Assets are in the iOS app under `CapForgeExtensionAssets/<package>/` of `Bundle.main.resourcePath`.
+- Errors: `_form?.dispatchErrorOccurredEvent(self, "Block", ErrorMessage.ERROR_EXTENSION_ERROR, 1, "Name", "message")`.
+- Camera, microphone, location, photos, contacts, Bluetooth, motion, Face ID and other protected features need a usage text (`NS...UsageDescription`) in `ios/Info.plist`, or iOS closes the app.
+- Match the Android behavior exactly: same results, same rounding, same handling of bad input.
 
 ## Fixing common errors
 

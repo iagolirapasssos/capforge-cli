@@ -259,7 +259,8 @@ public class MathPlus extends AndroidNonvisibleComponent {
 
   @objc public func RoundTo(_ value: Double, _ decimals: Int32) -> Double {
     let factor = pow(10.0, Double(max(0, decimals)))
-    return (value * factor).rounded() / factor
+    // Like Java's Math.round, halves go up: -2.5 becomes -2, as on Android.
+    return (value * factor + 0.5).rounded(.down) / factor
   }
 
   @objc public func RandomBetween(_ min: Int32, _ max: Int32) -> Int32 {
@@ -580,7 +581,17 @@ import Foundation
   }
 
   @objc public func Base64Decode(_ base64: String) -> String {
-    guard let data = Data(base64Encoded: base64, options: .ignoreUnknownCharacters) else { return "" }
+    // Android skips characters outside Base64 and takes text without its = padding.
+    let alphabet = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=")
+    var clean = String(String.UnicodeScalarView(base64.unicodeScalars.filter { alphabet.contains($0) }))
+    if !clean.contains("="), clean.count % 4 >= 2 {
+      clean += String(repeating: "=", count: 4 - clean.count % 4)
+    }
+    guard let data = Data(base64Encoded: clean) else {
+      _form?.dispatchErrorOccurredEvent(self, "Base64Decode", ErrorMessage.ERROR_EXTENSION_ERROR,
+          1, "CryptoTools", "The text is not valid Base64.")
+      return ""
+    }
     return String(decoding: data, as: UTF8.self)
   }
 
@@ -717,12 +728,17 @@ public class SimpleHttp extends AndroidNonvisibleComponent {
       en: 'Counts up or down with a dropdown block (an enum in the helpers folder).',
     },
     extraJava: {
-      'helpers/Direction.java': `package com.capforge.counter.helpers;
+      'helpers/CountDirection.java': `package com.capforge.counter.helpers;
 
 import com.google.appinventor.components.common.Default;
 import com.google.appinventor.components.common.OptionList;
 
-public enum Direction implements OptionList<String> {
+/**
+ * The options of Counter's dropdown block. On iOS the blocks find this list by
+ * its simple name among App Inventor's own classes, so it needs a name App
+ * Inventor doesn't use: Direction is taken, CountDirection is free.
+ */
+public enum CountDirection implements OptionList<String> {
     /** Counts upwards. */
     @Default
     Up("up"),
@@ -731,7 +747,7 @@ public enum Direction implements OptionList<String> {
 
     private final String value;
 
-    Direction(String value) {
+    CountDirection(String value) {
         this.value = value;
     }
 
@@ -743,7 +759,7 @@ public enum Direction implements OptionList<String> {
     },
     java: `package com.capforge.counter;
 
-${imports(['com.capforge.counter.helpers.Direction', A + 'DesignerProperty', A + 'Extension', A + 'Options', A + 'SimpleEvent', A + 'SimpleFunction', A + 'SimpleProperty',
+${imports(['com.capforge.counter.helpers.CountDirection', A + 'DesignerProperty', A + 'Extension', A + 'Options', A + 'SimpleEvent', A + 'SimpleFunction', A + 'SimpleProperty',
   'com.google.appinventor.components.common.PropertyTypeConstants', R + 'AndroidNonvisibleComponent', R + 'ComponentContainer', R + 'EventDispatcher'])}
 
 @Extension(
@@ -775,8 +791,8 @@ public class Counter extends AndroidNonvisibleComponent {
     }
 
     @SimpleFunction(description = "Moves the count up or down by Step.")
-    public void Move(@Options(Direction.class) String direction) {
-        count += Direction.Down.toUnderlyingValue().equals(direction) ? -step : step;
+    public void Move(@Options(CountDirection.class) String direction) {
+        count += CountDirection.Down.toUnderlyingValue().equals(direction) ? -step : step;
         if (count != 0 && count % 10 == 0) {
             Milestone(count);
         }
@@ -795,7 +811,8 @@ public class Counter extends AndroidNonvisibleComponent {
 `,
     swift: `import Foundation
 
-/// iOS side of Counter. The Direction dropdown arrives as its text, "up" or "down".
+/// iOS side of Counter. Move takes text, so the dropdown block arrives as its
+/// text, "up" or "down".
 @objc public class Counter: NonvisibleComponent {
   private var count: Int32 = 0
   private var step: Int32 = 1
@@ -824,6 +841,30 @@ public class Counter extends AndroidNonvisibleComponent {
 
   @objc public func Milestone(_ count: Int32) {
     EventDispatcher.dispatchEvent(of: self, called: "Milestone", arguments: NSNumber(value: count))
+  }
+}
+
+/// iOS side of the CountDirection dropdown in the helpers folder. The blocks
+/// look up its options by name, so each Java enum constant needs a static
+/// property here with the same name and the same value.
+@objc public class CountDirection: NSObject, OptionList {
+  @objc public static let Up = CountDirection("up")
+  @objc public static let Down = CountDirection("down")
+
+  private static let lookup: [String: CountDirection] = ["up": Up, "down": Down]
+
+  let value: NSString
+
+  private init(_ value: NSString) {
+    self.value = value
+  }
+
+  @objc public class func fromUnderlyingValue(_ value: String) -> CountDirection? {
+    return lookup[value]
+  }
+
+  @objc public func toUnderlyingValue() -> AnyObject {
+    return value
   }
 }
 `,
@@ -960,9 +1001,11 @@ public class Quotes extends AndroidNonvisibleComponent {
 `,
     swift: `import Foundation
 
-/// iOS side of Quotes. It keeps the same quotes as assets/quotes.txt.
+/// iOS side of Quotes. It reads assets/quotes.txt from the app, where the
+/// CapForge iOS build puts each extension's assets, and keeps the same quotes
+/// built in for an app made without them.
 @objc public class Quotes: NonvisibleComponent {
-  private let quotes = [
+  private static let builtIn = [
     "Simplicity is the soul of efficiency.",
     "Make it work, make it right, make it fast.",
     "Learning never exhausts the mind.",
@@ -970,7 +1013,17 @@ public class Quotes extends AndroidNonvisibleComponent {
     "Small steps every day.",
   ]
 
+  private let quotes: [String]
+
   @objc public override init(_ container: ComponentContainer) {
+    let path = "\\(Bundle.main.resourcePath ?? "")/CapForgeExtensionAssets/com.capforge.quotes/quotes.txt"
+    if let text = try? String(contentsOfFile: path, encoding: .utf8) {
+      quotes = text.components(separatedBy: .newlines)
+        .map { $0.trimmingCharacters(in: .whitespaces) }
+        .filter { !$0.isEmpty }
+    } else {
+      quotes = Quotes.builtIn
+    }
     super.init(container)
   }
 
@@ -999,7 +1052,8 @@ public class Quotes extends AndroidNonvisibleComponent {
     deps: ['com.google.code.gson:gson:2.13.1'],
     java: `package com.capforge.jsontools;
 
-${imports(['com.google.gson.Gson', 'com.google.gson.GsonBuilder', 'com.google.gson.JsonElement', 'com.google.gson.JsonParser', 'com.google.gson.JsonSyntaxException',
+${imports(['com.google.gson.Gson', 'com.google.gson.GsonBuilder', 'com.google.gson.JsonElement', 'com.google.gson.TypeAdapter',
+  'com.google.gson.stream.JsonReader', 'com.google.gson.stream.JsonToken', 'java.io.StringReader',
   A + 'Extension', A + 'SimpleFunction', R + 'AndroidNonvisibleComponent', R + 'ComponentContainer'])}
 
 @Extension(
@@ -1007,94 +1061,306 @@ ${imports(['com.google.gson.Gson', 'com.google.gson.GsonBuilder', 'com.google.gs
         icon = "icon.png"
 )
 public class JsonTools extends AndroidNonvisibleComponent {
+    private static final Gson COMPACT = new GsonBuilder().disableHtmlEscaping().create();
+    private static final Gson PRETTY = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
+    private static final TypeAdapter<JsonElement> READER = COMPACT.getAdapter(JsonElement.class);
 
     public JsonTools(ComponentContainer container) {
         super(container.$form());
     }
 
+    /** Strict JSON, the same rules as the iOS side. Null if the text isn't valid JSON. */
+    private static JsonElement parse(String json) {
+        try {
+            JsonReader reader = new JsonReader(new StringReader(json));
+            reader.setLenient(false);
+            JsonElement root = READER.read(reader);
+            return reader.peek() == JsonToken.END_DOCUMENT ? root : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     @SimpleFunction(description = "True if the text is valid JSON.")
     public boolean IsValid(String json) {
-        try {
-            JsonParser.parseString(json);
-            return true;
-        } catch (JsonSyntaxException e) {
-            return false;
-        }
+        return parse(json) != null;
     }
 
     @SimpleFunction(description = "The JSON indented, one value per line. Empty text if it isn't valid.")
     public String PrettyPrint(String json) {
-        try {
-            return new GsonBuilder().setPrettyPrinting().create().toJson(JsonParser.parseString(json));
-        } catch (JsonSyntaxException e) {
-            return "";
-        }
+        JsonElement root = parse(json);
+        return root == null ? "" : PRETTY.toJson(root);
     }
 
     @SimpleFunction(description = "The JSON without spaces. Empty text if it isn't valid.")
     public String Minify(String json) {
-        try {
-            return new Gson().toJson(JsonParser.parseString(json));
-        } catch (JsonSyntaxException e) {
-            return "";
-        }
+        JsonElement root = parse(json);
+        return root == null ? "" : COMPACT.toJson(root);
     }
 
     @SimpleFunction(description = "The value of a key of a JSON object, as text. Empty text if there is none.")
     public String GetValue(String json, String key) {
-        try {
-            JsonElement root = JsonParser.parseString(json);
-            if (!root.isJsonObject()) {
-                return "";
-            }
-            JsonElement value = root.getAsJsonObject().get(key);
-            if (value == null || value.isJsonNull()) {
-                return "";
-            }
-            return value.isJsonPrimitive() ? value.getAsString() : value.toString();
-        } catch (JsonSyntaxException e) {
+        JsonElement root = parse(json);
+        if (root == null || !root.isJsonObject()) {
             return "";
         }
+        JsonElement value = root.getAsJsonObject().get(key);
+        if (value == null || value.isJsonNull()) {
+            return "";
+        }
+        return value.isJsonPrimitive() ? value.getAsString() : value.toString();
     }
 }
 `,
     swift: `import Foundation
 
-/// iOS side of JsonTools, with Foundation's JSONSerialization in place of Gson.
+/// iOS side of JsonTools. It reads and writes JSON by the same rules as Gson
+/// on Android, so every block gives the same text on both: keys keep their
+/// order, numbers keep their digits, and Minify and PrettyPrint leave out
+/// keys whose value is null, as Gson does.
 @objc public class JsonTools: NonvisibleComponent {
 
   @objc public override init(_ container: ComponentContainer) {
     super.init(container)
   }
 
-  private func parse(_ json: String) -> Any? {
-    return try? JSONSerialization.jsonObject(with: Data(json.utf8), options: [.fragmentsAllowed])
-  }
-
-  private func write(_ value: Any, _ options: JSONSerialization.WritingOptions) -> String {
-    guard let data = try? JSONSerialization.data(withJSONObject: value, options: options.union(.fragmentsAllowed)) else { return "" }
-    return String(decoding: data, as: UTF8.self)
-  }
-
   @objc public func IsValid(_ json: String) -> Bool {
-    return parse(json) != nil
+    return Value.parse(json) != nil
   }
 
   @objc public func PrettyPrint(_ json: String) -> String {
-    guard let value = parse(json) else { return "" }
-    return write(value, [.prettyPrinted])
+    guard let value = Value.parse(json) else { return "" }
+    return value.json(pretty: true, dropNulls: true)
   }
 
   @objc public func Minify(_ json: String) -> String {
-    guard let value = parse(json) else { return "" }
-    return write(value, [])
+    guard let value = Value.parse(json) else { return "" }
+    return value.json(pretty: false, dropNulls: true)
   }
 
   @objc public func GetValue(_ json: String, _ key: String) -> String {
-    guard let object = parse(json) as? [String: Any], let value = object[key], !(value is NSNull) else { return "" }
-    if let text = value as? String { return text }
-    if let number = value as? NSNumber { return number.stringValue }
-    return write(value, [])
+    guard case .object(let members)? = Value.parse(json),
+          let value = members.last(where: { $0.0 == key })?.1 else { return "" }
+    switch value {
+    case .null: return ""
+    case .bool(let flag): return flag ? "true" : "false"
+    case .number(let digits): return digits
+    case .string(let text): return text
+    default: return value.json(pretty: false, dropNulls: false)
+    }
+  }
+
+  /// A JSON value. Objects keep their keys in order, like Gson's JsonObject.
+  private indirect enum Value {
+    case null
+    case bool(Bool)
+    case number(String)
+    case string(String)
+    case array([Value])
+    case object([(String, Value)])
+
+    static func parse(_ text: String) -> Value? {
+      var reader = Reader(Array(text.unicodeScalars))
+      guard let value = reader.value() else { return nil }
+      reader.skipSpace()
+      return reader.atEnd ? value : nil
+    }
+
+    func json(pretty: Bool, dropNulls: Bool, depth: Int = 0) -> String {
+      switch self {
+      case .null: return "null"
+      case .bool(let flag): return flag ? "true" : "false"
+      case .number(let digits): return digits
+      case .string(let text): return Value.quote(text)
+      case .array(let items):
+        return Value.wrap("[", "]", items.map { $0.json(pretty: pretty, dropNulls: dropNulls, depth: depth + 1) }, pretty, depth)
+      case .object(let members):
+        let kept = members.filter { member in
+          if dropNulls, case .null = member.1 { return false }
+          return true
+        }
+        return Value.wrap("{", "}", kept.map {
+          Value.quote($0.0) + (pretty ? ": " : ":") + $0.1.json(pretty: pretty, dropNulls: dropNulls, depth: depth + 1)
+        }, pretty, depth)
+      }
+    }
+
+    static func wrap(_ open: String, _ close: String, _ parts: [String], _ pretty: Bool, _ depth: Int) -> String {
+      if parts.isEmpty { return open + close }
+      if !pretty { return open + parts.joined(separator: ",") + close }
+      let inner = String(repeating: "  ", count: depth + 1)
+      let outer = String(repeating: "  ", count: depth)
+      return open + "\\n" + parts.map { inner + $0 }.joined(separator: ",\\n") + "\\n" + outer + close
+    }
+
+    static func quote(_ text: String) -> String {
+      var out = "\\""
+      for scalar in text.unicodeScalars {
+        switch scalar {
+        case "\\"": out += "\\\\\\""
+        case "\\\\": out += "\\\\\\\\"
+        case "\\t": out += "\\\\t"
+        case "\\u{8}": out += "\\\\b"
+        case "\\n": out += "\\\\n"
+        case "\\r": out += "\\\\r"
+        case "\\u{C}": out += "\\\\f"
+        case "\\u{2028}", "\\u{2029}": out += String(format: "\\\\u%04x", scalar.value)
+        default:
+          if scalar.value < 0x20 {
+            out += String(format: "\\\\u%04x", scalar.value)
+          } else {
+            out.unicodeScalars.append(scalar)
+          }
+        }
+      }
+      return out + "\\""
+    }
+  }
+
+  /// Reads JSON like Gson's JsonReader in its default strict mode.
+  private struct Reader {
+    let chars: [Unicode.Scalar]
+    var at = 0
+
+    init(_ chars: [Unicode.Scalar]) { self.chars = chars }
+
+    var atEnd: Bool { return at >= chars.count }
+
+    mutating func skipSpace() {
+      while !atEnd, chars[at] == " " || chars[at] == "\\t" || chars[at] == "\\n" || chars[at] == "\\r" {
+        at += 1
+      }
+    }
+
+    mutating func take(_ char: Unicode.Scalar) -> Bool {
+      skipSpace()
+      if !atEnd, chars[at] == char { at += 1; return true }
+      return false
+    }
+
+    mutating func value() -> Value? {
+      skipSpace()
+      guard !atEnd else { return nil }
+      switch chars[at] {
+      case "{": return object()
+      case "[": return array()
+      case "\\"": return string().map { .string($0) }
+      case "-", "0"..."9": return number()
+      default: return literal()
+      }
+    }
+
+    mutating func object() -> Value? {
+      at += 1
+      var members: [(String, Value)] = []
+      if take("}") { return .object(members) }
+      repeat {
+        skipSpace()
+        guard !atEnd, chars[at] == "\\"", let key = string(), take(":"), let item = value() else { return nil }
+        if let index = members.firstIndex(where: { $0.0 == key }) {
+          members[index].1 = item
+        } else {
+          members.append((key, item))
+        }
+      } while take(",")
+      return take("}") ? .object(members) : nil
+    }
+
+    mutating func array() -> Value? {
+      at += 1
+      var items: [Value] = []
+      if take("]") { return .array(items) }
+      repeat {
+        guard let item = value() else { return nil }
+        items.append(item)
+      } while take(",")
+      return take("]") ? .array(items) : nil
+    }
+
+    mutating func literal() -> Value? {
+      var word = ""
+      while !atEnd, chars[at].properties.isAlphabetic {
+        word.unicodeScalars.append(chars[at])
+        at += 1
+      }
+      switch word.lowercased() {
+      case "true": return .bool(true)
+      case "false": return .bool(false)
+      case "null": return .null
+      default: return nil
+      }
+    }
+
+    mutating func digits() -> Int {
+      let start = at
+      while !atEnd, ("0"..."9").contains(chars[at]) { at += 1 }
+      return at - start
+    }
+
+    mutating func number() -> Value? {
+      let start = at
+      if chars[at] == "-" { at += 1 }
+      guard !atEnd else { return nil }
+      if chars[at] == "0" {
+        at += 1
+      } else if digits() == 0 {
+        return nil
+      }
+      if !atEnd, chars[at] == "." {
+        at += 1
+        if digits() == 0 { return nil }
+      }
+      if !atEnd, chars[at] == "e" || chars[at] == "E" {
+        at += 1
+        if !atEnd, chars[at] == "+" || chars[at] == "-" { at += 1 }
+        if digits() == 0 { return nil }
+      }
+      if !atEnd, chars[at].properties.isAlphabetic || ("0"..."9").contains(chars[at]) { return nil }
+      var text = ""
+      text.unicodeScalars.append(contentsOf: chars[start..<at])
+      return .number(text)
+    }
+
+    mutating func hex4() -> UInt32? {
+      guard at + 4 <= chars.count else { return nil }
+      var code: UInt32 = 0
+      for _ in 0..<4 {
+        guard let digit = Int(String(chars[at]), radix: 16) else { return nil }
+        code = code * 16 + UInt32(digit)
+        at += 1
+      }
+      return code
+    }
+
+    mutating func string() -> String? {
+      at += 1
+      var units: [UInt16] = []
+      while !atEnd {
+        let char = chars[at]
+        at += 1
+        if char == "\\"" { return String(decoding: units, as: UTF16.self) }
+        guard char == "\\\\" else {
+          units.append(contentsOf: Array(String(char).utf16))
+          continue
+        }
+        guard !atEnd else { return nil }
+        let escape = chars[at]
+        at += 1
+        switch escape {
+        case "u":
+          guard let code = hex4() else { return nil }
+          units.append(UInt16(code))
+        case "t": units.append(0x09)
+        case "b": units.append(0x08)
+        case "n", "\\n": units.append(0x0A)
+        case "r": units.append(0x0D)
+        case "f": units.append(0x0C)
+        case "\\"", "\\\\", "/", "'": units.append(contentsOf: Array(String(escape).utf16))
+        default: return nil
+        }
+      }
+      return nil
+    }
   }
 }
 `,

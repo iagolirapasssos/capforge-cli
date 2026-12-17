@@ -173,7 +173,7 @@ your code when the event happens:
 ```java
 @SimpleFunction(description = "Moves the count one step in the current direction.")
 public void Increment() {
-  count += direction == Direction.Up ? step : -step;
+  count += direction == CountDirection.Up ? step : -step;
   if (count % 10 == 0) {
     Milestone(count);
   }
@@ -320,7 +320,7 @@ package com.example.counter.helpers;
 import com.google.appinventor.components.common.Default;
 import com.google.appinventor.components.common.OptionList;
 
-public enum Direction implements OptionList<String> {
+public enum CountDirection implements OptionList<String> {
   /** Counts upwards. */
   @Default
   Up("up"),
@@ -329,7 +329,7 @@ public enum Direction implements OptionList<String> {
 
   private final String value;
 
-  Direction(String value) {
+  CountDirection(String value) {
     this.value = value;
   }
 
@@ -348,14 +348,14 @@ Use the enum as a parameter or return type, or keep the underlying type and mark
 
 ```java
 @SimpleProperty(description = "Which way the count moves.")
-public @Options(Direction.class) String Direction() {
+public @Options(CountDirection.class) String Direction() {
   return direction.toUnderlyingValue();
 }
 
 @DesignerProperty(editorType = PropertyTypeConstants.PROPERTY_TYPE_CHOICES, defaultValue = "up", editorArgs = {"up", "down"})
 @SimpleProperty
-public void Direction(@Options(Direction.class) String direction) {
-  this.direction = "down".equals(direction) ? Direction.Down : Direction.Up;
+public void Direction(@Options(CountDirection.class) String direction) {
+  this.direction = "down".equals(direction) ? CountDirection.Down : CountDirection.Up;
 }
 ```
 
@@ -393,3 +393,53 @@ public void Reset() {
 Rush 1's `@UsesPermissions`, `@UsesActivities` and similar annotations still compile but
 have no effect. Declare permissions, activities and services in
 [`src/AndroidManifest.xml`](manifest.md).
+
+## iOS
+
+App Inventor itself builds Android apps only; the iOS side of an extension is for iOS
+builds made with CapForge Studio, where it is compiled into App Inventor's iOS runtime
+(`AIComponentKit`). An extension without it still builds and works on Android and in MIT
+App Inventor.
+
+Put the Swift code in `ios/`. `capforge ios` writes what is missing from the last build:
+a class for each component, a class for each dropdown, and an `ios/Info.plist` for the
+Android permissions that iOS also asks about. `capforge build` packs `ios/` into the AIX
+as `<package>/ios/` and warns about anything that would fail on iOS.
+
+- **One Swift class per component,** with the same name, subclassing
+  `NonvisibleComponent`. Each block is an `@objc` member with the same name: a function
+  for a method or an event, a property for a property. Events call
+  `EventDispatcher.dispatchEvent(of: self, called: "Name", arguments: ...)`.
+- **Names App Inventor's iOS runtime already uses can't be reused.** Your Swift code lives
+  in the same module as `Form`, `Button`, `Direction`, `Component` and about 400 other
+  types, so a component, dropdown or top-level Swift type with one of those names breaks
+  the build or reaches the wrong class. `capforge build` names the clashes. Nest helper
+  types inside your component class, or give them your extension's prefix.
+- **Each dropdown needs a Swift class** with the enum's name: an `NSObject` subclass
+  conforming to `OptionList`, with an `@objc public static let` for each constant (same
+  name, same value), `fromUnderlyingValue(_:)` and `toUnderlyingValue()`. The dropdown
+  blocks look the options up by name.
+- **Assets** in `assets/` are in the iOS app under
+  `CapForgeExtensionAssets/<package>/`. Read them from
+  `Bundle.main.resourcePath`.
+- **Errors** go to the Screen's ErrorOccurred event, as on Android:
+  `_form?.dispatchErrorOccurredEvent(self, "Block", ErrorMessage.ERROR_EXTENSION_ERROR, 1, "Name", "message")`.
+- **Privacy-protected features** (camera, microphone, location, photos, contacts,
+  Bluetooth, motion, Face ID and others) need a usage text in `ios/Info.plist`, or iOS
+  closes the app when the extension uses them. `capforge build` warns when the Swift code
+  uses one without its text:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>NSCameraUsageDescription</key>
+  <string>The app scans QR codes with the camera.</string>
+</dict>
+</plist>
+```
+
+The iOS build merges usage texts (`NS...UsageDescription`), `UIBackgroundModes`,
+`LSApplicationQueriesSchemes`, `NSBonjourServices`, `NSAppTransportSecurity`,
+`ITSAppUsesNonExemptEncryption`, `UIFileSharingEnabled` and
+`LSSupportsOpeningDocumentsInPlace` into the app, and leaves other keys out.
