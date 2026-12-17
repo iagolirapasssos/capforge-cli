@@ -126,7 +126,7 @@ async function github(route) {
 
   if (path === '/user') return json(200, { login: LOGIN, avatar_url: AVATAR, name: 'You' });
   if (/^\/repos\/[^/]+\/[^/]+$/.test(path)) return json(200, { private: true });
-  if (path.endsWith('/commits')) return json(200, [{ sha: 'init' }]);
+  if (path.endsWith('/commits') && !path.endsWith('/git/commits') && method === 'GET') return json(200, [{ sha: 'init' }]);
   if (path.endsWith('/git/blobs') && method === 'POST') return json(201, { sha: putBlob(Buffer.from(body.content, 'base64')) });
   if (path.endsWith('/git/trees') && method === 'POST') {
     const sha = createHash('sha1').update(JSON.stringify(body.tree)).digest('hex');

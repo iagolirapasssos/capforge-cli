@@ -102,7 +102,19 @@ export class Builder {
     return `${this.owner}/${this.repo}`;
   }
 
-  async api(method, path, body, { raw = false, allow = [] } = {}) {
+  async api(method, path, body, { raw = false, allow = [], retry = 0 } = {}) {
+    for (let i = 0; ; i++) {
+      try {
+        return await this.call(method, path, body, { raw, allow });
+      } catch (e) {
+        // A new repository can answer 404 or 409 to the Git Data API for a few seconds.
+        if (i >= retry || !(e instanceof GitHubError) || ![404, 409].includes(e.status)) throw e;
+        await sleep(2000);
+      }
+    }
+  }
+
+  async call(method, path, body, { raw = false, allow = [] } = {}) {
     const res = await fetch(API + path, {
       method,
       headers: {
@@ -159,10 +171,12 @@ export class Builder {
       const head = await this.api('GET', `/repos/${this.slug}/commits?per_page=1`, null, { allow: [409] });
       if (head.status === 409) {
         // An empty repository: the Git Data API needs a first commit.
+        // A repository created a moment ago can still look empty while it already has
+        // its README; GitHub then answers 422, which is fine.
         await this.api('PUT', `/repos/${this.slug}/contents/README.md`, {
           message: 'Start the builds repository',
           content: btoa('# CapForge builds\n\nBuilds of the CapForge web editor. Safe to delete.\n'),
-        });
+        }, { allow: [422] });
       }
     }
   }
@@ -182,18 +196,18 @@ export class Builder {
       if (typeof data === 'string') {
         tree.push({ path, mode: '100644', type: 'blob', content: data });
       } else {
-        const blob = await this.api('POST', `/repos/${this.slug}/git/blobs`, { content: b64(data), encoding: 'base64' });
+        const blob = await this.api('POST', `/repos/${this.slug}/git/blobs`, { content: b64(data), encoding: 'base64' }, { retry: 5 });
         tree.push({ path, mode: '100644', type: 'blob', sha: blob.sha });
       }
     }
     tree.push({ path: '.github/workflows/capforge-build.yml', mode: '100644', type: 'blob', content: buildWorkflow(cliVersion) });
     tree.push({ path: '.capforge-web/args', mode: '100644', type: 'blob', content: optimize ? '--optimize\n' : '\n' });
-    const t = await this.api('POST', `/repos/${this.slug}/git/trees`, { tree });
+    const t = await this.api('POST', `/repos/${this.slug}/git/trees`, { tree }, { retry: 5 });
     const commit = await this.api('POST', `/repos/${this.slug}/git/commits`, {
       message: `Build ${id}`,
       tree: t.sha,
       parents: [],
-    });
+    }, { retry: 3 });
     onLog('dispatch');
     await this.api('POST', `/repos/${this.slug}/git/refs`, { ref: `refs/heads/build/${id}`, sha: commit.sha });
     return { id, sha: commit.sha };
