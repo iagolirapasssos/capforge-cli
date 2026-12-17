@@ -58,7 +58,7 @@ check((await page.textContent('#problemCount')) === '0', 'example has no problem
 await shot('05-example-open');
 
 // Edit the package line: the whole package moves.
-await page.click('.CodeMirror-line >> nth=0');
+await page.locator('#editorHost .CodeMirror-code .CodeMirror-line').first().click();
 await page.keyboard.press('Control+Home');
 await page.keyboard.press('End');
 for (let i = 0; i < 'counter;'.length; i++) await page.keyboard.press('Backspace');
