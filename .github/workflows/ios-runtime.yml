@@ -22,7 +22,8 @@ on:
 
 jobs:
   examples:
-    runs-on: macos-15
+    # The arm64 Macs were often full; the Intel ones run the simulator too.
+    runs-on: macos-15-intel
     timeout-minutes: 100
     env:
       STUDIO_REF: ${{ inputs.studio-ref || 'master' }}
