@@ -195,7 +195,7 @@ const STRINGS = {
   },
 };
 
-let current = (navigator.language || 'pt').toLowerCase().startsWith('pt') ? 'pt' : 'en';
+let current = 'en'; // English first; the language button and the saved setting switch it.
 
 export function lang() {
   return current;

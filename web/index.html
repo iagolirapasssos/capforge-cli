@@ -20,7 +20,7 @@
   try {
     const s = JSON.parse(localStorage.getItem('capforge.web.settings') || '{}');
     document.documentElement.dataset.theme = s.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    const l = s.lang || ((navigator.language || '').toLowerCase().startsWith('pt') ? 'pt' : 'en');
+    const l = s.lang === 'pt' ? 'pt' : 'en';
     document.documentElement.lang = l === 'pt' ? 'pt-BR' : 'en';
   } catch (e) { /* defaults */ }
 </script>
