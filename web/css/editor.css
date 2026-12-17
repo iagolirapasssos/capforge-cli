@@ -306,3 +306,4 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 .token-perms summary{cursor:pointer;font-weight:600}
 .token-perms ul{margin:6px 0 0;padding-left:18px;line-height:1.45}
 .token-perms li{margin-bottom:4px}
+.out-studio{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;color:var(--text-2);font-size:13px}

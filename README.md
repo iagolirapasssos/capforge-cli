@@ -8,6 +8,7 @@ Saitwal and its contributors. Rush builds the Android side; CapForge CLI adds iO
 Rush, it is free software under the [GNU GPL v3](LICENSE).
 
 [![Open the web editor](https://img.shields.io/badge/Open%20the%20web%20editor-f26b1d?style=for-the-badge)](https://iagolirapasssos.github.io/capforge-cli/editor.html)
+[![Test in CapForge Studio](https://img.shields.io/badge/Test%20in%20CapForge%20Studio-5b6cff?style=for-the-badge)](https://iagolirapasssos.github.io/capforge-studio/)
 [![Donate](https://img.shields.io/badge/Donate-e0457b?style=for-the-badge)](https://buy.stripe.com/14A8wO2Efb9teHd2JK04802)
 
 ## iOS
@@ -74,8 +75,14 @@ builds extensions with nothing to install and no server:
   your browser, follows the build, brings the `.aix` back and deletes the build branches.
 
 Open it at <https://iagolirapasssos.github.io/capforge-cli/editor.html>. Its source is in
-[`web`](web). [CapForge Studio](https://github.com/iagolirapasssos/capforge-studio) has an
-extension editor too.
+[`web`](web).
+
+## Test your extensions in CapForge Studio
+
+[CapForge Studio](https://iagolirapasssos.github.io/capforge-studio/) is an app editor
+based on MIT App Inventor, with a modern design. Import the AIX you built and try its
+blocks in a real app, on Android and iOS. It has an extension editor too. Source:
+[capforge-studio](https://github.com/iagolirapasssos/capforge-studio).
 
 ## Installation
 

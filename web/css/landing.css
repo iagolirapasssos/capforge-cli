@@ -100,6 +100,10 @@ section.alt .faq details { background: var(--bg); }
 .donate-box .ms.big2 { font-size: 46px; color: #e0457b; }
 .donate-box h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.02em; }
 .donate-box p { margin: 0; color: var(--text-2); line-height: 1.55; }
+.studio-box { display: flex; align-items: center; gap: 24px; padding: 30px; border-radius: 20px; background: var(--accent-soft); border: 1px solid var(--border); }
+.studio-box .ms.big2 { font-size: 46px; color: var(--accent); }
+.studio-box h2 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.02em; }
+.studio-box p { margin: 0; color: var(--text-2); line-height: 1.55; }
 .btn.pink { background: #e0457b; color: #fff; border-color: #e0457b; }
 .btn.pink:hover { background: #c93a6c; }
 
@@ -117,7 +121,7 @@ footer a { color: var(--text-2); }
   .steps4, .features { grid-template-columns: 1fr; }
   .mock-body { grid-template-columns: 1fr; }
   .mock-tree { display: none; }
-  .donate-box { flex-direction: column; text-align: center; }
+  .donate-box, .studio-box { flex-direction: column; text-align: center; }
   .nav .right .lbl { display: none; }
 }
 .token-note{margin-top:14px;color:var(--text-2);font-size:14px;line-height:1.5}

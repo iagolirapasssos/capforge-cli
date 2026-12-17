@@ -9,6 +9,7 @@ import { exampleList, exampleFiles } from './examples.js';
 import { Builder, GitHubError, TOKEN_URL } from './github.js';
 
 export const DONATE_URL = 'https://buy.stripe.com/14A8wO2Efb9teHd2JK04802';
+export const STUDIO_URL = 'https://iagolirapasssos.github.io/capforge-studio/';
 const SETTINGS_KEY = 'capforge.web.settings';
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -661,6 +662,8 @@ function showWelcome() {
     }
     inner.append(box);
   });
+  inner.append(h('h2', { text: t('testTitle') }),
+    h('div', { class: 'cards' }, cardBtn('phone_android', t('studio'), t('studioAbout'), () => window.open(STUDIO_URL, '_blank', 'noopener'))));
   inner.append(h('h2', { text: t('support') }),
     h('div', { class: 'cards' }, cardBtn('volunteer_activism', t('donate'), t('donateAbout'), () => window.open(DONATE_URL, '_blank', 'noopener'))));
   w.append(inner);
@@ -1611,6 +1614,7 @@ function renderPanel() {
   }
   if (!(p.builds || []).length) hist.append(h('div', { class: 'hint', text: t('noBuilds') }));
   body.append(section('history', t('builds'), hist));
+  body.append(h('a', { class: 'btn', href: STUDIO_URL, target: '_blank', rel: 'noopener', title: t('studioAbout'), style: { width: '100%', justifyContent: 'center', marginBottom: '8px' } }, icon('phone_android'), t('testIt')));
   body.append(h('a', { class: 'btn ghost', href: DONATE_URL, target: '_blank', rel: 'noopener', style: { width: '100%', justifyContent: 'center' } }, icon('volunteer_activism'), t('donate')));
 }
 
@@ -1938,6 +1942,10 @@ function renderOutputs() {
     }
     row.append(h('button', { class: 'btn primary', onclick: () => download(o.name, o.bytes) }, icon('download'), t('download')));
     box.append(row);
+  }
+  if (outs.some((o) => o.name.endsWith('.aix'))) {
+    box.append(h('div', { class: 'out-studio' }, icon('phone_android'), h('span', { class: 'grow', text: t('studioHint') }),
+      h('a', { class: 'btn', href: STUDIO_URL, target: '_blank', rel: 'noopener' }, icon('open_in_new'), t('testIt'))));
   }
 }
 
