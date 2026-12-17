@@ -5,3 +5,6 @@
 *.jar binary
 *.aar binary
 *.zip binary
+*.mp4 binary
+*.gif binary
+*.webm binary
