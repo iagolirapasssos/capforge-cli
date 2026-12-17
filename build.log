@@ -1,0 +1,21 @@
+- Initializing build ✓    ... (0.01s)
+- Syncing dependencies ✓    ... (0.00s)
+- Syncing dev-dependencies ✓    ... (0.00s)
+┌ Syncing project dependencies
+│ info  Resolving 0 artifacts...
+│ info  Downloading resolved artifacts...
+└ ✓    ... (0.00s)
+- Adding resolved dependencies to your IDE's lib index ✓    ... (0.00s)
+┌ Compiling sources
+│ info  Picked 1 source file
+└ ✓    ... (4.02s)
+- Processing ✓    ... (0.00s)
+- Packaging libraries ✓    ... (0.00s)
+- Desugaring Java 8+ language features ✓    ... (0.88s)
+- Generating DEX bytecode ✓    ... (1.57s)
+┌ Packaging the extension
+│ info  Generated AIX file at /home/runner/work/capforge-cli/capforge-cli/out/com.capforge.texttools.aix
+│ info  Generated docs at /home/runner/work/capforge-cli/capforge-cli/out/com.capforge.texttools.md
+└ ✓    ... (0.00s)
+
+• BUILD SUCCESSFUL (took 6.48s)
