@@ -1,0 +1,49 @@
+name: CapForge build
+run-name: CapForge build ${{ github.ref_name }}
+
+on:
+  push:
+    branches: ['build/**']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up CapForge CLI
+        uses: iagolirapasssos/capforge-cli@v1
+        with:
+          version: 1.1.0
+      - name: Build extension
+        id: build
+        shell: bash
+        run: |
+          set -o pipefail
+          args=$(cat .capforge-web/args 2>/dev/null || true)
+          rm -rf .capforge-web
+          capforge build $args 2>&1 | tee build.log
+      - name: Publish result
+        if: always()
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.build.outcome }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          id="${GITHUB_REF_NAME#build/}"
+          result="$RUNNER_TEMP/result"
+          mkdir -p "$result/out"
+          if [ -d out ]; then cp -R out/. "$result/out/"; fi
+          if [ -f build.log ]; then cp build.log "$result/"; else echo "The build did not start. See the workflow run." > "$result/build.log"; fi
+          version=$( (capforge --version 2>/dev/null || true) | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          printf '{"outcome":"%s","cli":"%s","run":"%s"}\n' "$OUTCOME" "$version" "$GITHUB_RUN_ID" > "$result/status.json"
+          cd "$result"
+          git init -q
+          git config user.name "CapForge web editor"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Result of build $id"
+          git push -q "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/result/$id"
