@@ -522,7 +522,10 @@ function syncPath(path) {
     }
     if (!R.validPackage(now)) return;
     const snap = snapshot();
-    snap.files[path] = S.project.files[path];
+    // Undo puts the old package back in the manifest too, or it would move again.
+    const undoMf = { files: { [path]: S.project.files[path] } };
+    R.setManifestPackage(undoMf, before);
+    snap.files[path] = undoMf.files[path];
     const res = R.syncManifestPackage(S.project, before);
     if (!res) {
       S.knownPkg = now;
@@ -545,6 +548,17 @@ function syncPath(path) {
     S.noSync.set(path, sig);
     return;
   }
+  // Undo also puts back the package and class lines the user changed, so that the
+  // restored file matches its folder and name and does not move again.
+  const ext = path.split('.').pop();
+  let undoText = snap.files[path];
+  if (res.pkgChange) undoText = R.setDeclaredPackage(undoText, R.packageOfPath(path), ext);
+  if (res.classChange) {
+    const [oldCls, newCls] = res.classChange;
+    undoText = undoText.replace(new RegExp(`\\b(class|interface|object|enum|record)(\\s+)${newCls}\\b`), `$1$2${oldCls}`)
+      .replace(new RegExp(`\\bpublic(\\s+)${newCls}(\\s*)\\(`, 'g'), `public$1${oldCls}$2(`);
+  }
+  snap.files[path] = undoText;
   let what = '';
   if (res.whole && res.pkgChange) what = t('pkgRenamed', res.pkgChange[0], res.pkgChange[1]);
   else if (res.pkgChange) what = t('fileMovedTo', R.baseName(res.path), res.pkgChange[1]);

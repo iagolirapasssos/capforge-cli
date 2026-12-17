@@ -79,6 +79,10 @@ check(await undo.count() > 0, 'undo offered');
 await undo.first().click();
 await page.waitForTimeout(300);
 check((await files()).includes('src/com/capforge/counter/Counter.java'), 'undo restores the old package');
+check((await text('src/com/capforge/counter/Counter.java')).includes('package com.capforge.counter;'), 'undo restores the package line');
+await page.click('#tree');
+await page.waitForTimeout(1600);
+check((await files()).includes('src/com/capforge/counter/Counter.java'), 'undo stays undone');
 
 // Rename a folder from the tree context menu.
 await page.locator('#tree .node[data-path="src/com/capforge/counter"]').click({ button: 'right' });
