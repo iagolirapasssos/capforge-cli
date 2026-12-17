@@ -302,3 +302,7 @@ li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
 @media (max-width: 900px) { #btnSidebar { display: inline-grid; } }
 .btn.donate .ms { color: #e0457b; }
 .btn.donate:hover { background: rgba(224, 69, 123, .1); }
+.token-perms{margin:-4px 0 12px;font-size:13px;color:var(--text-2)}
+.token-perms summary{cursor:pointer;font-weight:600}
+.token-perms ul{margin:6px 0 0;padding-left:18px;line-height:1.45}
+.token-perms li{margin-bottom:4px}

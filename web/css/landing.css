@@ -120,3 +120,4 @@ footer a { color: var(--text-2); }
   .donate-box { flex-direction: column; text-align: center; }
   .nav .right .lbl { display: none; }
 }
+.token-note{margin-top:14px;color:var(--text-2);font-size:14px;line-height:1.5}

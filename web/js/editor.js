@@ -1895,6 +1895,7 @@ function handleBuildError(e) {
   if (e.message === 'noRun') msg = t('errNoRun');
   else if (e instanceof GitHubError) {
     if (e.status === 401) msg = t('errToken');
+    else if ((e.status === 403 || e.status === 404) && /^github_pat_/.test(S.settings.token || '')) msg = t('errFineGrained', e.message);
     else if (e.status === 403 || e.status === 404) {
       const scopes = e.scopes || '';
       if (e.scopes !== null && (!/\brepo\b/.test(scopes) || !/\bworkflow\b/.test(scopes))) msg = t('errScopes', scopes || '-');
@@ -1999,6 +2000,8 @@ function settingsDialog({ reason } = {}) {
       h('div', { class: 'field' }, h('label', { text: t('token') }),
         h('div', { style: { display: 'flex', gap: '6px' } }, token, show),
         h('div', { class: 'hint' }, t('tokenHint') + ' ', h('a', { href: TOKEN_URL, target: '_blank', rel: 'noopener', text: t('createToken') }))),
+      h('details', { class: 'token-perms' }, h('summary', { text: t('tokenPerms') }),
+        h('ul', {}, h('li', { text: t('tokenClassic') }), h('li', { text: t('tokenFine') }))),
       h('button', { class: 'btn', style: { marginBottom: '12px' }, onclick: check }, icon('person_check'), t('verify')),
       userBox,
       h('div', { class: 'row' },

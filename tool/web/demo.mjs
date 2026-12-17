@@ -282,11 +282,11 @@ const keys = [
   'boolean start = true;', 'Enter',
   'for (char c : text.toCharArray()) {', 'Enter',
   'out.append(start ? Character.toUpperCase(c) : c);', 'Enter',
-  'start = Character.isWhitespace(c);', 'Down', 'End', 'Enter',
+  'start = Character.isWhitespace(c);', 'ArrowDown', 'End', 'Enter',
   'return out.toString();',
 ];
 for (const k of keys) {
-  if (['Enter', 'Down', 'End'].includes(k)) await page.keyboard.press(k);
+  if (['Enter', 'ArrowDown', 'End'].includes(k)) await page.keyboard.press(k);
   else await page.keyboard.type(k, { delay: 22 });
   await sleep(60);
 }
