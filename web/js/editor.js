@@ -348,8 +348,6 @@ function initEditor() {
       'Ctrl-Space': 'autocomplete',
       'Cmd-Space': 'autocomplete',
       Tab: (c) => (c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection(' '.repeat(c.getOption('indentUnit')))),
-      'Ctrl-S': () => saveCommand(),
-      'Cmd-S': () => saveCommand(),
       'Ctrl-B': () => build(),
       'Cmd-B': () => build(),
       'Ctrl-/': 'toggleComment',
