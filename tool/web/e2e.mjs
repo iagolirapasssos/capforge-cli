@@ -12,8 +12,19 @@ const errors = [];
 let failures = 0;
 const check = (cond, msg) => {
   console.log((cond ? 'ok   ' : 'FAIL ') + msg);
-  if (!cond) failures++;
+  if (!cond) {
+    failures++;
+    // On GitHub Actions this becomes an annotation on the run.
+    if (process.env.GITHUB_ACTIONS) console.log('::error title=Editor check failed::' + msg.replace(/\n/g, ' '));
+  }
 };
+const crash = (e) => {
+  if (process.env.GITHUB_ACTIONS) console.log('::error title=Editor test stopped::' + String(e && e.stack || e).split('\n').slice(0, 4).join(' | '));
+  console.error(e);
+  process.exit(1);
+};
+process.on('uncaughtException', crash);
+process.on('unhandledRejection', crash);
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1366, height: 800 }, acceptDownloads: true, locale: 'en-US' });
