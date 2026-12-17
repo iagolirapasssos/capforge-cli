@@ -245,7 +245,7 @@ await click(page.locator('#btnExamples'));
 await page.waitForSelector('.modal .card-btn');
 await sleep(1600);
 await frame('02-examples');
-await click(page.locator('.modal .card-btn', { hasText: 'TextTools' }).first());
+await click(page.locator('.modal .card-btn', { hasText: 'Text tools' }).first());
 await page.waitForSelector('.tab.active');
 await sleep(1800);
 await frame('03-example');
