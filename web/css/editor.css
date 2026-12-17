@@ -290,6 +290,20 @@ body { overflow: hidden; }
 .CodeMirror-hints { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); font-family: var(--mono); font-size: 12.5px; z-index: 80; }
 .CodeMirror-hint { color: var(--text); padding: 3px 8px; border-radius: 4px; }
 li.CodeMirror-hint-active { background: var(--accent); color: #fff; }
+.CodeMirror-hints { max-height: 18em; min-width: 260px; max-width: min(640px, 80vw); padding: 4px; }
+.CodeMirror-hint.cf-hint { display: flex; align-items: center; gap: 8px; padding: 3px 8px; white-space: nowrap; }
+.cf-hint-icon { font-size: 16px; width: 18px; flex-shrink: 0; color: var(--text-3); }
+.cf-hint-label { flex-shrink: 0; }
+.cf-hint-detail { margin-left: auto; padding-left: 16px; color: var(--text-3); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+.cf-hint-import { font-size: 14px; color: var(--text-3); flex-shrink: 0; }
+.cf-hint-icon.k-method, .cf-hint-icon.k-constructor { color: #8b5cf6; }
+.cf-hint-icon.k-block, .cf-hint-icon.k-property { color: #2f80ed; }
+.cf-hint-icon.k-event { color: #e8a23a; }
+.cf-hint-icon.k-field, .cf-hint-icon.k-variable { color: #1f9d76; }
+.cf-hint-icon.k-class, .cf-hint-icon.k-interface, .cf-hint-icon.k-enum { color: #d9663a; }
+.cf-hint-icon.k-snippet { color: #c0399d; }
+li.CodeMirror-hint-active .cf-hint-icon, li.CodeMirror-hint-active .cf-hint-detail, li.CodeMirror-hint-active .cf-hint-import { color: rgba(255, 255, 255, .85); }
+.cf-stop { background: var(--accent-soft); border-bottom: 1px dashed var(--accent); }
 .CodeMirror-dialog { background: var(--surface-2); color: var(--text); border-bottom: 1px solid var(--border); }
 .CodeMirror-dialog input { color: var(--text); }
 .CodeMirror-foldgutter { width: .9em; }

@@ -8,6 +8,7 @@ import { CLI_VERSION } from './templates-data.js';
 import { exampleList, exampleFiles } from './examples.js';
 import { Builder, GitHubError, TOKEN_URL } from './github.js';
 import * as L from './libraries.js';
+import { setupCompletion } from './completion-ui.js';
 
 export const DONATE_URL = 'https://buy.stripe.com/14A8wO2Efb9teHd2JK04802';
 export const STUDIO_URL = 'https://iagolirapasssos.github.io/capforge-studio/';
@@ -298,7 +299,7 @@ function modeOf(path) {
   const ext = path.split('.').pop().toLowerCase();
   return {
     java: 'text/x-java', kt: 'text/x-kotlin', kts: 'text/x-kotlin', swift: 'swift', xml: 'xml', yml: 'yaml', yaml: 'yaml',
-    md: 'markdown', pro: 'properties', properties: 'properties', cfg: 'properties', json: { name: 'javascript', json: true },
+    md: 'markdown', plist: 'xml', pro: 'properties', properties: 'properties', cfg: 'properties', json: { name: 'javascript', json: true },
     js: 'javascript', sh: 'shell', gradle: 'text/x-java', c: 'text/x-csrc', h: 'text/x-csrc',
   }[ext] || 'text/plain';
 }
@@ -339,6 +340,7 @@ function touch() {
 // ---------------------------------------------------------------- CodeMirror
 
 let cm;
+let completion;
 
 function initEditor() {
   cm = CodeMirror($('#editorHost'), {
@@ -355,9 +357,17 @@ function initEditor() {
     foldGutter: true,
     gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter'],
     extraKeys: {
-      'Ctrl-Space': 'autocomplete',
-      'Cmd-Space': 'autocomplete',
-      Tab: (c) => (c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection(' '.repeat(c.getOption('indentUnit')))),
+      'Ctrl-Space': () => completion.showHint(true),
+      'Cmd-Space': () => completion.showHint(true),
+      Tab: (c) => {
+        if (completion.tab()) return;
+        if (c.somethingSelected()) c.indentSelection('add');
+        else c.replaceSelection(' '.repeat(c.getOption('indentUnit')));
+      },
+      'Shift-Tab': (c) => {
+        if (!completion.shiftTab()) c.indentSelection('subtract');
+      },
+      Esc: () => (completion.escape() ? undefined : CodeMirror.Pass),
       'Ctrl-B': () => build(),
       'Cmd-B': () => build(),
       'Ctrl-/': 'toggleComment',
@@ -369,6 +379,11 @@ function initEditor() {
     $('#sbCursor').textContent = t('cursor', c.line + 1, c.ch + 1);
   });
   cm.on('blur', () => syncActive());
+  completion = setupCompletion(cm, {
+    path: () => S.active,
+    files: () => (S.project ? S.project.files : {}),
+    enabled: () => S.settings.autocomplete !== false,
+  });
 }
 
 function docFor(path) {
@@ -2360,6 +2375,7 @@ function settingsDialog({ reason } = {}) {
   const show = h('button', { class: 'icon-btn', type: 'button', title: t('show'), onclick: () => { token.type = token.type === 'password' ? 'text' : 'password'; } }, icon('visibility'));
   const repo = h('input', { class: 'input mono', value: S.settings.repo || 'capforge-builds', spellcheck: 'false' });
   const ver = h('input', { class: 'input mono', value: S.settings.cliVersion || CLI_VERSION, spellcheck: 'false' });
+  const suggest = h('input', { type: 'checkbox', id: 'setSuggest', checked: S.settings.autocomplete !== false });
   const userBox = h('div');
   const check = async () => {
     userBox.innerHTML = '';
@@ -2389,6 +2405,7 @@ function settingsDialog({ reason } = {}) {
     S.settings.token = token.value.trim();
     S.settings.repo = repo.value.trim() || 'capforge-builds';
     S.settings.cliVersion = ver.value.trim() || 'latest';
+    S.settings.autocomplete = suggest.checked;
     saveSettings();
     m.close();
     toast(t('settingsSaved'), { kind: 'ok' });
@@ -2408,6 +2425,7 @@ function settingsDialog({ reason } = {}) {
       h('div', { class: 'row' },
         h('div', { class: 'field' }, h('label', { text: t('buildRepo2') }), repo, h('div', { class: 'hint', text: t('buildRepoHint') })),
         h('div', { class: 'field' }, h('label', { text: t('cliVersion') }), ver)),
+      h('label', { class: 'check', style: { margin: '4px 0 12px' } }, suggest, h('span', { text: t('suggestWhileTyping') })),
       h('button', { class: 'btn', style: { marginTop: '4px' }, onclick: () => { m.close(); buildOptionsDialog(); } }, icon('build_circle'), t('buildOptions')),
       h('div', { style: { display: 'flex', gap: '8px', marginTop: '14px', flexWrap: 'wrap' } },
         h('button', { class: 'btn', onclick: () => cleanLeftovers(token.value.trim(), repo.value.trim()) }, icon('cleaning_services'), t('cleanBranches')),

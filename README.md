@@ -70,6 +70,10 @@ builds extensions with nothing to install and no server:
 * **Packages that follow you:** edit a `package` line, rename a folder or the manifest
   package, and the folders, imports, class names and `AndroidManifest.xml` are updated.
 * **Java, Kotlin and Swift**, with 12 example extensions to start from.
+* **Code completion that knows extensions:** block, property and event snippets,
+  App Inventor, Android and Java members through call chains, the project's own classes
+  and events, Swift for iOS, `capforge.yml`, `AndroidManifest.xml` and `ios/Info.plist`,
+  with imports added for you.
 * **Builds with CapForge CLI on GitHub Actions in your own account.** The editor commits
   the project to a private `capforge-builds` repository with a GitHub token that stays in
   your browser, follows the build, brings the `.aix` back and deletes the build branches.

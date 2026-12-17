@@ -189,6 +189,40 @@ await page.waitForTimeout(400);
 check(await page.locator('.sr-line').count() > 0, 'search finds code');
 await page.click('.side-tab[data-side="files"]');
 
+// Code completion while typing, with imports added by itself.
+await page.evaluate(() => {
+  const p = Object.keys(window.capforge.S.project.files).find((f) => f.startsWith('src/') && f.endsWith('.java'));
+  window.capforge.openFile(p);
+});
+await page.waitForTimeout(300);
+const cmValue = () => page.evaluate(() => document.querySelector('.CodeMirror').CodeMirror.getValue());
+const beforeCompletion = await cmValue();
+await page.evaluate(() => {
+  const ed = document.querySelector('.CodeMirror').CodeMirror;
+  const line = ed.getValue().split('\n').findIndex((l) => l.includes('super(container.$form())'));
+  ed.focus();
+  ed.setCursor({ line, ch: ed.getLine(line).length });
+});
+await page.keyboard.press('Enter');
+await page.keyboard.type('this.Sum', { delay: 40 });
+await page.waitForSelector('.CodeMirror-hints', { timeout: 3000 }).catch(() => {});
+check((await page.locator('.CodeMirror-hints').textContent().catch(() => '')).includes('SumAll'), 'typing suggests the extension\'s own blocks');
+await page.keyboard.press('Enter');
+check((await cmValue()).includes('this.SumAll(listOfInts)'), 'picking a block writes the call with its argument');
+await page.keyboard.press('End');
+await page.keyboard.type(';', { delay: 20 });
+await page.keyboard.press('Enter');
+await page.keyboard.type('Object o = new JSONO', { delay: 40 });
+await page.waitForSelector('.CodeMirror-hints', { timeout: 3000 }).catch(() => {});
+await shot('08e-completion');
+await page.keyboard.press('Enter');
+await page.keyboard.type('jsonText', { delay: 20 });
+await page.keyboard.press('Escape');
+const completed = await cmValue();
+check(completed.includes('new JSONObject(jsonText)'), 'a class comes with its constructor arguments');
+check(/^import org\.json\.JSONObject;$/m.test(completed), 'its import is added');
+await page.evaluate((v) => document.querySelector('.CodeMirror').CodeMirror.setValue(v), beforeCompletion);
+
 // Build logs can be hidden and shown again.
 await page.evaluate(() => window.capforge.logBuildOutput('BUILD SUCCESSFUL\nwarning: unused\nerror: missing'));
 check(await page.locator('#console .build-log:not(.collapsed)').count() === 1, 'build log is shown');
