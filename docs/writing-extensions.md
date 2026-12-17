@@ -415,6 +415,9 @@ as `<package>/ios/` and warns about anything that would fail on iOS.
   types, so a component, dropdown or top-level Swift type with one of those names breaks
   the build or reaches the wrong class. `capforge build` names the clashes. Nest helper
   types inside your component class, or give them your extension's prefix.
+- **Block types in Swift:** text is `String`, a whole number `Int32`, a decimal `Double`,
+  a true/false `Bool`, a list `YailList<AnyObject>` (iterate it with `for item in list`)
+  and a dictionary `YailDictionary`. Event arguments go out as `NSString` or `NSNumber`.
 - **Each dropdown needs a Swift class** with the enum's name: an `NSObject` subclass
   conforming to `OptionList`, with an `@objc public static let` for each constant (same
   name, same value), `fromUnderlyingValue(_:)` and `toUnderlyingValue()`. The dropdown

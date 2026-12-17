@@ -81,7 +81,7 @@ import Foundation
 
   /// Returns the sum of all integers from the given list. Like the Android
   /// side, an item that isn't a whole number stops the sum with an error.
-  @objc public func SumAll(_ listOfInts: YailList) -> Int32 {
+  @objc public func SumAll(_ listOfInts: YailList<AnyObject>) -> Int32 {
     var sum: Int32 = 0
     for item in listOfInts {
       let text = (item as? NSNumber)?.stringValue ?? "\\(item)"

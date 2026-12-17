@@ -291,6 +291,7 @@ The iOS side is optional: without it the extension works on Android and in MIT A
 
 - One Swift class per component, same name, subclassing `NonvisibleComponent`, with an `@objc` member per block, named like the block. Events call `EventDispatcher.dispatchEvent(of: self, called: "Name", arguments: ...)`.
 - Don't reuse names of AIComponentKit types (`Form`, `Button`, `Direction`, `Component`...) for components, dropdowns or top-level Swift types: the build fails or the blocks reach the wrong class. Prefix them or nest them in the component class.
+- Block types in Swift: text `String`, whole number `Int32`, decimal `Double`, true/false `Bool`, list `YailList<AnyObject>` (iterate with `for item in list`), dictionary `YailDictionary`. Event arguments go out as `NSString` or `NSNumber`.
 - Each dropdown needs a Swift class with the enum's name: `@objc public class X: NSObject, OptionList` with an `@objc public static let` per constant (same name and value), `fromUnderlyingValue(_:)` and `toUnderlyingValue()`.
 - Assets are in the iOS app under `CapForgeExtensionAssets/<package>/` of `Bundle.main.resourcePath`.
 - Errors: `_form?.dispatchErrorOccurredEvent(self, "Block", ErrorMessage.ERROR_EXTENSION_ERROR, 1, "Name", "message")`.

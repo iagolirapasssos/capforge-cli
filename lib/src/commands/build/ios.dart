@@ -464,7 +464,7 @@ const _swiftTypes = {
   'text': 'String',
   'number': 'Double',
   'boolean': 'Bool',
-  'list': 'YailList',
+  'list': 'YailList<AnyObject>',
   'dictionary': 'YailDictionary',
   'component': 'Component',
 };
@@ -473,7 +473,7 @@ const _swiftDefaults = {
   'String': '""',
   'Double': '0',
   'Bool': 'false',
-  'YailList': 'YailList()',
+  'YailList<AnyObject>': 'YailList<AnyObject>()',
   'YailDictionary': 'YailDictionary()',
 };
 
