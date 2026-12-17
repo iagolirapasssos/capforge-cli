@@ -177,7 +177,7 @@ await context.route('https://api.github.com/**', github);
 await context.addInitScript(() => {
   const key = 'capforge.web.settings';
   const s = JSON.parse(localStorage.getItem(key) || '{}');
-  if (!s.token) localStorage.setItem(key, JSON.stringify({ ...s, token: 'ghp_demo', theme: 'light', lang: 'en' }));
+  if (!s.token) localStorage.setItem(key, JSON.stringify({ ...s, token: 'ghp_demo', theme: 'light', lang: 'en', bottomH: 270 }));
 });
 // A visible pointer and captions, since a recording shows neither.
 await context.addInitScript(() => {
@@ -192,7 +192,7 @@ await context.addInitScript(() => {
     addEventListener('mouseup', () => { p.style.transform = 'translate(-50%,-50%)'; }, true);
     const c = document.createElement('div');
     c.id = 'demo-caption';
-    c.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);max-width:80%;padding:10px 18px;border-radius:12px;background:rgba(17,20,28,.88);color:#fff;font:600 19px/1.35 Inter,system-ui,sans-serif;z-index:2147483646;pointer-events:none;opacity:0;transition:opacity .25s;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.3)';
+    c.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);max-width:80%;padding:10px 18px;border-radius:12px;background:rgba(17,20,28,.88);color:#fff;font:600 19px/1.35 Inter,system-ui,sans-serif;z-index:2147483646;pointer-events:none;opacity:0;transition:opacity .25s;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.3)';
     document.body.append(c);
   };
   document.addEventListener('DOMContentLoaded', ready);
@@ -311,16 +311,30 @@ await page.waitForFunction(() => !!window.capforge.S.building, null, { timeout: 
 await sleep(2500);
 await frame('06-building');
 await page.waitForFunction(() => !window.capforge.S.building, null, { timeout: 180000 });
+await sleep(800);
+// The real build log first, then the outputs.
+await click(page.locator('.bottom-tab[data-bottom="console"]'));
+await page.evaluate(() => { const c = document.querySelector('#console'); c.scrollTop = c.scrollHeight; });
+await caption('The log of the real build, with links to the lines of any error');
+await sleep(3200);
+await frame('07-log');
+await click(page.locator('.bottom-tab[data-bottom="outputs"]'));
+await caption('Your extension is ready to download and import');
 await sleep(1500);
 await frame('07-built');
-await caption('Your extension is ready to download and import');
-await sleep(2500);
 const dl = page.waitForEvent('download', { timeout: 10000 }).catch(() => null);
 const btn = page.locator('#bpOutputs .btn.primary').first();
 if (await btn.count()) await click(btn);
 const file = await dl;
 if (file) console.log('downloaded', file.suggestedFilename());
-await sleep(2200);
+await sleep(1500);
+const studio = page.locator('#bpOutputs .out-studio a');
+if (await studio.count()) {
+  await caption('Test it in CapForge Studio, an App Inventor based editor with a modern design');
+  await moveTo(studio);
+  await sleep(3000);
+  await frame('07-studio');
+}
 
 // 6. Theme and language
 await caption('Light or dark, English or Portuguese');

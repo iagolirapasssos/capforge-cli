@@ -36,8 +36,8 @@ jobs:
         run: |
           [ -f demo.webm ] || exit 0
           ffmpeg -loglevel error -y -i demo.webm -c:v libx264 -preset slow -crf 26 -pix_fmt yuv420p -movflags +faststart -an capforge-web-editor.mp4
-          ffmpeg -loglevel error -y -i demo.webm -vf "fps=10,scale=960:-1:flags=lanczos,palettegen=stats_mode=diff" palette.png
-          ffmpeg -loglevel error -y -i demo.webm -i palette.png -lavfi "fps=10,scale=960:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4" capforge-web-editor.gif
+          ffmpeg -loglevel error -y -i demo.webm -vf "fps=6,scale=720:-1:flags=lanczos,palettegen=max_colors=128:stats_mode=diff" palette.png
+          ffmpeg -loglevel error -y -i demo.webm -i palette.png -lavfi "fps=6,scale=720:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=none:diff_mode=rectangle" capforge-web-editor.gif
           rm -rf raw palette.png
           ls -la
       - uses: actions/upload-artifact@v4
