@@ -483,7 +483,11 @@ public class Clipboard extends AndroidNonvisibleComponent {
 import UIKit
 
 /// iOS side of Clipboard: same class name and same block names as the Java class.
+/// Reading text that another app copied makes iOS ask the user first, and the
+/// read waits for the answer. Text this app copied is answered without asking.
 @objc public class Clipboard: NonvisibleComponent {
+  private var copied: String?
+  private var copiedAt = -1
 
   @objc public override init(_ container: ComponentContainer) {
     super.init(container)
@@ -491,10 +495,19 @@ import UIKit
 
   @objc public func Copy(_ text: String) {
     UIPasteboard.general.string = text
+    copied = text
+    copiedAt = UIPasteboard.general.changeCount
   }
 
   @objc public func Paste() -> String {
-    return UIPasteboard.general.string ?? ""
+    let pasteboard = UIPasteboard.general
+    if let text = copied, pasteboard.changeCount == copiedAt {
+      return text
+    }
+    guard pasteboard.hasStrings else {
+      return ""
+    }
+    return pasteboard.string ?? ""
   }
 
   @objc public var HasText: Bool { return UIPasteboard.general.hasStrings }

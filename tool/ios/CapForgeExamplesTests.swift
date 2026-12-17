@@ -198,26 +198,39 @@ class CapForgeExamplesTests: XCTestCase {
     expect(call("Kotlin1", "SumAll", [list], ["list"]), "6")
   }
 
-  func testDeviceBlocks() {
-    add("com.capforge.deviceinfo.DeviceInfo", "Device1")
-    add("com.capforge.battery.Battery", "Battery1")
-    add("com.capforge.clipboard.Clipboard", "Clip1")
-    add("com.capforge.haptics.Haptics", "Haptics1")
-    add("com.capforge.simplehttp.SimpleHttp", "Http1")
+  // One test for each device example, so a hang names the example.
 
+  func testDeviceInfo() {
+    add("com.capforge.deviceinfo.DeviceInfo", "Device1")
     expect(get("Device1", "Platform"), "\"iOS\"")
     eval(get("Device1", "Model"))
     eval(get("Device1", "SystemVersion"))
     eval(get("Device1", "Language"))
     XCTAssertFalse(eval(call("Device1", "Summary")).isEmpty)
-    eval(get("Battery1", "Level"))
+  }
+
+  func testBattery() {
+    add("com.capforge.battery.Battery", "Battery1")
+    expect("(let ((l \(get("Battery1", "Level")))) (and (>= l -1) (<= l 100)))", "#t")
     eval(get("Battery1", "Charging"))
+  }
+
+  func testClipboard() {
+    add("com.capforge.clipboard.Clipboard", "Clip1")
     eval(call("Clip1", "Copy", ["\"CapForge\""], ["text"]))
-    eval(get("Clip1", "HasText"))
-    eval(call("Clip1", "Paste"))
+    expect(get("Clip1", "HasText"), "#t")
+    expect(call("Clip1", "Paste"), "\"CapForge\"")
+  }
+
+  func testHaptics() {
+    add("com.capforge.haptics.Haptics", "Haptics1")
     eval(call("Haptics1", "Vibrate", ["10"], ["number"]))
     eval(call("Haptics1", "Tap"))
     eval(call("Haptics1", "Impact"))
+  }
+
+  func testSimpleHttpTimeout() {
+    add("com.capforge.simplehttp.SimpleHttp", "Http1")
     set("Http1", "Timeout", "2500", "number")
     expect(get("Http1", "Timeout"), "2500")
   }
