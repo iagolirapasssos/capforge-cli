@@ -23,7 +23,7 @@ on:
 jobs:
   examples:
     runs-on: macos-15
-    timeout-minutes: 90
+    timeout-minutes: 100
     env:
       STUDIO_REF: ${{ inputs.studio-ref || 'master' }}
     steps:
@@ -100,12 +100,22 @@ jobs:
           print(best[1]); print(best[2], best[3], file=sys.stderr)
           ')
           set +e
+          start=$(date +%s)
           xcodebuild test -workspace AppInventor.xcworkspace -scheme AIComponentKit \
             -destination "id=$udid" -only-testing:AIComponentKitTests/CapForgeExamplesTests \
             -resultBundlePath "$RUNNER_TEMP/ios-tests.xcresult" \
-            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild.log" 2>&1
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 120 \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild.log" 2>&1 &
+          pid=$!
+          # A stuck simulator must still leave annotations, so stop xcodebuild
+          # before the job's own time limit.
+          ( sleep 3600; echo "xcodebuild ran for an hour; stopping it" >> "$RUNNER_TEMP/xcodebuild.log"; kill -TERM $pid ) &
+          watchdog=$!
+          wait $pid
           status=$?
+          kill $watchdog 2>/dev/null || true
           set -e
+          echo "::notice title=iOS test time::xcodebuild took $(( ($(date +%s) - start) / 60 )) minutes and exited with $status"
           grep -E "error:|Test Case .*(passed|failed)|XCTAssert|Executed [0-9]+ test" "$RUNNER_TEMP/xcodebuild.log" | head -150 || true
           if [ "$status" -ne 0 ]; then
             # Annotations can be read without the log, so put the reasons there.
@@ -123,7 +133,9 @@ jobs:
                   print(f"::error title={title}::{body}")
               return bool(seen)
           compile_errors = [l for l in lines if re.search(r"error:", l)]
-          failures = [l for l in lines if re.search(r"XCTAssert|Test Case .* failed|failed \(|Fatal error|Thread .* crashed", l)]
+          failures = [l for l in lines if re.search(r"XCTAssert|Test Case .* failed|failed \(|Fatal error|Thread .* crashed|exceeded execution time|stopping it", l)]
+          started = [l for l in lines if re.search(r"Test Case .* started|Testing started|Build succeeded|\*\* TEST", l)]
+          emit("Test progress", started[-8:])
           a = emit("Swift errors", compile_errors)
           b = emit("Failed iOS tests", failures)
           if not (a or b):
