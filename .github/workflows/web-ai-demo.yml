@@ -1,0 +1,71 @@
+name: AI mode video
+
+# Records the video of the web editor's AI mode, with an English narration
+# (tool/web/ai_demo.mjs, tool/web/ai-demo/), and publishes it to the branch
+# demo-video-ai.
+
+on:
+  push:
+    branches: ['web-**']
+    paths: ['tool/web/ai_demo.mjs', 'tool/web/ai-demo/**', '.github/workflows/web-ai-demo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: ./
+      - name: Install ffmpeg, espeak-ng and the voices
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng > /dev/null
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu || true
+          pip install -q "kokoro>=0.9" soundfile || true
+          pip install -q piper-tts || true
+      - name: Write the narration
+        run: python tool/web/ai-demo/tts.py tool/web/ai-demo/narration.json "$RUNNER_TEMP/voice"
+      - name: Warm up CapForge CLI, so the build in the video is quick
+        run: |
+          node tool/web/build_examples.mjs "$RUNNER_TEMP/ex"
+          cd "$RUNNER_TEMP/ex/texttools" && capforge build > /dev/null
+      - name: Install Playwright
+        run: |
+          cd tool/web
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Record the video
+        run: |
+          python3 -m http.server 8123 --directory web > /dev/null 2>&1 &
+          sleep 1
+          node tool/web/ai_demo.mjs http://localhost:8123 "$RUNNER_TEMP/aidemo" "$RUNNER_TEMP/voice/durations.json"
+      - name: Put the voice on the video
+        run: |
+          python tool/web/ai-demo/mux.py "$RUNNER_TEMP/aidemo/ai-demo.webm" "$RUNNER_TEMP/aidemo/timeline.json" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/aidemo/capforge-ai-mode.mp4"
+          cp "$RUNNER_TEMP/voice/durations.json" "$RUNNER_TEMP/aidemo/"
+          rm -rf "$RUNNER_TEMP/aidemo/raw" "$RUNNER_TEMP/aidemo/ai-demo.webm"
+          ls -la "$RUNNER_TEMP/aidemo"
+          echo "::notice title=AI mode video::$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUNNER_TEMP/aidemo/capforge-ai-mode.mp4") s, voice $(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["voice"])' "$RUNNER_TEMP/voice/durations.json")"
+      - name: Publish to the demo-video-ai branch
+        if: always()
+        working-directory: ${{ runner.temp }}/aidemo
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          [ -n "$(ls -A 2>/dev/null)" ] || exit 0
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "AI mode video (${GITHUB_SHA::7})"
+          git push -qf "https://x-access-token:$GITHUB_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/demo-video-ai

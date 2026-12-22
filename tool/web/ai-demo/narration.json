@@ -1,0 +1,57 @@
+[
+  {
+    "id": "intro",
+    "caption": "Build App Inventor extensions with any free AI",
+    "text": "Want your own App Inventor extension, without writing the code yourself? Let me build one right now with CapForge and a free AI chat."
+  },
+  {
+    "id": "open",
+    "caption": "Open the CapForge web editor and click AI",
+    "text": "Open the CapForge web editor and click AI. There's nothing to install, and it's completely free."
+  },
+  {
+    "id": "describe",
+    "caption": "Describe what the extension should do",
+    "text": "First, describe what your extension should do. I want one that counts the words and sentences in a text, and tells me how long it takes to read."
+  },
+  {
+    "id": "options",
+    "caption": "Name, package, Java or Kotlin, and the iOS side",
+    "text": "Give it a name, pick Java or Kotlin, and keep the iOS option on, so the extension works on iPhone too."
+  },
+  {
+    "id": "prompt",
+    "caption": "CapForge writes the whole prompt for you",
+    "text": "CapForge writes a complete prompt for you, with every rule an App Inventor extension has to follow. Just copy it."
+  },
+  {
+    "id": "chat",
+    "caption": "Paste it into any free AI chat",
+    "text": "Now paste it into any free AI chat, like ChatGPT, Gemini, Claude or DeepSeek. The editor itself never sends anything to an AI, so you choose where your prompt goes."
+  },
+  {
+    "id": "paste",
+    "caption": "Paste the AI's answer back and create the project",
+    "text": "The AI answers with a block of JSON. Paste the whole answer back here, and click Create project."
+  },
+  {
+    "id": "project",
+    "caption": "Java, Swift, capforge.yml and the manifest, all in place",
+    "text": "And there it is. The Java code, the Swift side for iOS, the capforge config and the Android manifest, each one in the right folder."
+  },
+  {
+    "id": "build",
+    "caption": "Build on GitHub Actions, in your own account",
+    "text": "Press Build. The extension compiles on GitHub Actions in your own account, and your token never leaves your browser."
+  },
+  {
+    "id": "done",
+    "caption": "Your .aix is ready for App Inventor, Kodular and Niotron",
+    "text": "A moment later, the build log is in, and your A I X file is ready to download and import into App Inventor, Kodular or Niotron."
+  },
+  {
+    "id": "links",
+    "caption": "",
+    "text": "CapForge is free and open source. The editor and the code are linked on screen and in the description. Which extension would you build first? Tell me in the comments!"
+  }
+]
