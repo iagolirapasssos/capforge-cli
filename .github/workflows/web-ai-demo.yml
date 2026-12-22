@@ -51,8 +51,8 @@ jobs:
           node tool/web/ai_demo.mjs http://localhost:8123 "$RUNNER_TEMP/aidemo" "$RUNNER_TEMP/voice/durations.json"
       - name: Put the voice on the video
         run: |
-          python tool/web/ai-demo/mux.py "$RUNNER_TEMP/aidemo/ai-demo.webm" "$RUNNER_TEMP/aidemo/timeline.json" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/aidemo/capforge-ai-mode.mp4"
           cp "$RUNNER_TEMP/voice/durations.json" "$RUNNER_TEMP/aidemo/"
+          python tool/web/ai-demo/mux.py "$RUNNER_TEMP/aidemo/ai-demo.webm" "$RUNNER_TEMP/aidemo/timeline.json" "$RUNNER_TEMP/voice" "$RUNNER_TEMP/aidemo/capforge-ai-mode.mp4"
           rm -rf "$RUNNER_TEMP/aidemo/raw" "$RUNNER_TEMP/aidemo/ai-demo.webm"
           ls -la "$RUNNER_TEMP/aidemo"
           echo "::notice title=AI mode video::$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$RUNNER_TEMP/aidemo/capforge-ai-mode.mp4") s, voice $(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["voice"])' "$RUNNER_TEMP/voice/durations.json")"
