@@ -41,7 +41,7 @@ PART_RE = re.compile(r'^[A-Za-z0-9_.-]+$')
 
 # ---------------------------------------------------------------- network
 
-def _get(url, timeout=20, tries=3):
+def _get(url, timeout=30, tries=5):
     last = None
     for i in range(tries):
         try:
@@ -54,7 +54,7 @@ def _get(url, timeout=20, tries=3):
             last = e
         except Exception as e:  # noqa: BLE001 - network errors of any kind
             last = e
-        time.sleep(1 + i)
+        time.sleep(min(2 ** i, 10))
     raise IOError(f'{url}: {last}')
 
 
@@ -105,6 +105,7 @@ class Maven:
         self.json = fetch_json
         self._google_groups = None
         self._google_index = {}
+        self.search_down = False
 
     # Maven Central
 
@@ -119,6 +120,7 @@ class Maven:
                 continue
             if res and 'response' in res:
                 return res['response'].get('docs', [])
+        self.search_down = True
         return []
 
     def central_versions(self, group, artifact):
@@ -367,8 +369,11 @@ def resolve(root, maven, log=print):
             hit = None
             log(f'warning: looking up {dep} failed: {e}')
         if not hit:
-            log(f'warning: {dep} was not found on Maven Central or Google\'s Maven repository. '
-                'Add the file to deps/, or write its group:artifact:version in capforge.yml.')
+            if maven.search_down:
+                log(f'warning: Maven Central\'s search did not answer, so {dep} was not looked up. Build again in a moment.')
+            else:
+                log(f'warning: {dep} was not found on Maven Central or Google\'s Maven repository. '
+                    'Add the file to deps/, or write its group:artifact:version in capforge.yml.')
             report.append({'from': dep, 'to': None})
             continue
         g, a, v, source = hit

@@ -83,6 +83,11 @@ jobs:
         working-directory: ${{ runner.temp }}/web/proj
         shell: bash
         run: |
+          report() {
+            msg=$( (tail -40 build.log 2>/dev/null || echo "no build.log") | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Web build step::$msg"
+          }
+          trap 'report' ERR
           bash -eo pipefail ../web-build-step.sh
           test -f deps/commons-lang3-3.17.0.jar
           grep -q "commons-codec:commons-codec:1.17.1" capforge.yml
