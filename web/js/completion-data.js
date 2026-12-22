@@ -58,7 +58,7 @@ export const CLASSES = {
     fqn: `${AI}.runtime.EventDispatcher`, kind: 'class',
     members: ['static dispatchEvent(Component component, String eventName, Object... args):boolean'],
   },
-  OnInitializeListener: { fqn: `${AI}.runtime.OnInitializeListener`, kind: 'interface', overrides: ['onInitialize()'] },
+  OnInitializeListener: { fqn: `${AI}.runtime.util.OnInitializeListener`, kind: 'interface', overrides: ['onInitialize()'] },
   OnPauseListener: { fqn: `${AI}.runtime.OnPauseListener`, kind: 'interface', overrides: ['onPause()'] },
   OnResumeListener: { fqn: `${AI}.runtime.OnResumeListener`, kind: 'interface', overrides: ['onResume()'] },
   OnStopListener: { fqn: `${AI}.runtime.OnStopListener`, kind: 'interface', overrides: ['onStop()'] },

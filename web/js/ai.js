@@ -5,6 +5,13 @@
 import { SKILL_MD, AGENTS_MD, CLI_VERSION } from './templates-data.js';
 import { config, manifest, newProjectFiles, pascalCase, packageFor } from './templates.js';
 import * as R from './refactor.js';
+import { CLASSES } from './completion-data.js';
+
+/** The import line of every App Inventor class the editor knows, checked against App Inventor's sources. */
+function importsText() {
+  return Object.values(CLASSES).map((c) => c.fqn).filter((f) => f && f.startsWith('com.google.appinventor.'))
+    .sort().map((f) => `import ${f};`).join('\n');
+}
 
 const SOURCE_RE = /\.(java|kt)$/;
 const TEXT_RE = /\.(java|kt|swift|xml|yml|yaml|md|txt|json|pro|plist|properties|csv|html|js|css)$/i;
@@ -74,6 +81,16 @@ Rules for the JSON:
 - Don't send binary files. The editor adds the icon, assets/icon.png. Files the extension ships go in assets/ as text and are listed under assets: in capforge.yml.
 - capforge.yml: keep the keys of the template below. List every library the code uses under dependencies: as group:artifact:version, with versions that really exist on Maven Central or Google's Maven repository.${kotlin ? ' Kotlin projects list org.jetbrains.kotlin:kotlin-stdlib and set kotlin.compiler_version.' : ''}
 - src/AndroidManifest.xml: package="${exPkg}", and every permission, feature, service, receiver or provider the code needs.
+
+## Imports
+
+Use exactly these packages for App Inventor's classes. A wrong package fails the build with "cannot find symbol" (for example, PropertyCategory is in annotations, not in common):
+
+\`\`\`java
+${importsText()}
+\`\`\`
+
+In Kotlin, write the same imports without the semicolons.
 
 ## Choosing library versions
 
