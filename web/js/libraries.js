@@ -352,6 +352,18 @@ export function applyResolved(text, found) {
   return out;
 }
 
+// ---------------------------------------------------------------- build log
+
+/** e (error), w (warning), s (success) or '' for a line of the build log. */
+export function logLineKind(line) {
+  // A warning that mentions errors ("may cause errors at runtime") is still a warning.
+  if (/^[\s│|┌└•-]*(warn(ing)?\b|w: )/i.test(line)) return 'w';
+  if (/\b(error|failed|exception)\b|^\s*e: |✗/i.test(line)) return 'e';
+  if (/\bwarn(ing)?\b|^\s*w: /i.test(line)) return 'w';
+  if (/\b(success|built|done)\b|✓/i.test(line)) return 's';
+  return '';
+}
+
 // ---------------------------------------------------------------- build options
 
 export const BUILD_OPTIONS = [

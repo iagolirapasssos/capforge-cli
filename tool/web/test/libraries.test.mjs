@@ -113,3 +113,11 @@ test('libraries the build looks up on Maven', () => {
   const off = checkProject({ files: { 'capforge.yml': 'dependencies:\n- gson-2.13.1.jar\n- okhttp\n' } }, (k) => k);
   assert.deepEqual(off.filter((x) => x.text.startsWith('pDep') || x.text === 'pNoDep').map((x) => x.level + ':' + x.text), ['error:pNoDep', 'error:pDepNoVersion']);
 });
+
+test('build log lines', () => {
+  assert.equal(L.logLineKind('│ warn  androidx.core:core:1.15.0 is required, but App Inventor provides an older version. This may cause errors at runtime.'), 'w');
+  assert.equal(L.logLineKind('src/AndroidManifest.xml Error:'), 'e');
+  assert.equal(L.logLineKind('e: file:///x/src/A.kt:3:1 Unresolved reference'), 'e');
+  assert.equal(L.logLineKind('│ info  Resolving 3 artifacts...'), '');
+  assert.equal(L.logLineKind('└ ✓    ... (7.12s)'), 's');
+});

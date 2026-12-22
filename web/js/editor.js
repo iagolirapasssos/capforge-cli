@@ -2243,6 +2243,29 @@ function applyLogsShown() {
   }
 }
 
+/** Fixes the editor can make for errors in the build log. */
+function offerLogFixes(text) {
+  const m = /minSdkVersion (\d+) cannot be smaller than version (\d+) declared in library \S*?\/([^/\s]+)\/AndroidManifest\.xml/.exec(text || '')
+    || /minSdkVersion (\d+) cannot be smaller than version (\d+)/.exec(text || '');
+  const cfgPath = libConfig();
+  if (!m || !cfgPath) return;
+  const need = m[2];
+  log(t('fixMinSdk', m[1], need, m[3] || '?'), 'w');
+  toast(t('fixMinSdkToast', need), {
+    kind: 'err', icon: 'build', timeout: 30000,
+    action: {
+      label: t('fixMinSdkAction', need),
+      run: () => {
+        S.project.files[cfgPath] = R.setYamlScalar(S.project.files[cfgPath], 'min_sdk', need);
+        refreshFiles([cfgPath]);
+        touch();
+        renderPanel();
+        toast(t('fixMinSdkDone', need), { kind: 'ok' });
+      },
+    },
+  });
+}
+
 function logBuildOutput(text) {
   const c = $('#console');
   const clean = text.replace(/\x1b\[[0-9;]*m/g, '').replace(/\n+$/, '');
@@ -2260,10 +2283,7 @@ function logBuildOutput(text) {
   let warnings = 0;
   for (const raw of lines) {
     const line = raw.replace(/^.*?\/home\/runner\/work\/[^/]+\/[^/]+\//, '').replace(/file:\/\/\/home\/runner\/work\/[^/]+\/[^/]+\//g, '');
-    let cls = '';
-    if (/\b(error|failed|exception|e:)\b|^\s*e: |✗|ERROR/i.test(line)) cls = 'e';
-    else if (/\bwarn(ing)?\b|^\s*w: /i.test(line)) cls = 'w';
-    else if (/\b(success|built|done)\b|✓/i.test(line)) cls = 's';
+    const cls = L.logLineKind(line);
     const div = h('div', { class: cls });
     let last = 0;
     LOC_RE.lastIndex = 0;
@@ -2280,7 +2300,7 @@ function logBuildOutput(text) {
       last = m.index + m[0].length;
     }
     div.append(line.slice(last));
-    if (cls === 'e') errors++;
+    if (cls === 'e' && !/BUILD FAILED/i.test(line)) errors++;
     if (cls === 'w') warnings++;
     body.append(div);
   }
@@ -2448,6 +2468,7 @@ async function build() {
       showBottom('outputs');
     } else {
       log(t('buildFailed'), 'e');
+      offerLogFixes(result.log);
       status(t('buildFailedShort'));
       toast(t('buildFailed'), { kind: 'err', timeout: 9000 });
     }
