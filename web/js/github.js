@@ -58,7 +58,7 @@ jobs:
                 case "$url" in https://*) ;; *) echo "Skipping $name: its address must start with https://"; continue ;; esac
                 if [ ! -f "deps/$name" ]; then
                   echo "> download deps/$name"
-                  curl -fsSL --retry 2 -o "deps/$name" "$url" || { echo "error: could not download $url"; exit 1; }
+                  curl -fsSL --retry 6 --retry-delay 5 --retry-max-time 180 -o "deps/$name" "$url" || { echo "error: could not download $url"; exit 1; }
                 fi
               done < deps/urls.txt
             fi
