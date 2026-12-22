@@ -227,7 +227,10 @@ def find(maven, artifact, version=None, group=None):
         docs = [d for d in docs if d.get('a') == artifact]
     central = None
     if docs:
-        docs.sort(key=lambda d: (group_score(d.get('g', ''), artifact), d.get('versionCount', 0)), reverse=True)
+        # Groups named like the artifact first; among those, the one released most
+        # recently (com.squareup.okhttp3 over the old com.squareup.okhttp).
+        docs.sort(key=lambda d: (min(group_score(d.get('g', ''), artifact), 2), d.get('timestamp', 0),
+                                 d.get('versionCount', 0)), reverse=True)
         g = docs[0]['g']
         if version:
             central = (g, artifact, version, 'Maven Central')

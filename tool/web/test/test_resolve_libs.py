@@ -17,12 +17,14 @@ import resolve_libs as R  # noqa: E402
 CENTRAL_META = {
     'com/google/code/gson/gson': ['2.10.1', '2.11.0', '2.13.1', '3.0.0-rc1'],
     'com/squareup/okhttp3/okhttp': ['4.11.0', '4.12.0', '5.0.0-alpha.14'],
+    'com/squareup/okhttp/okhttp': ['2.7.4', '2.7.5'],
     'org/apache/commons/commons-lang3': ['3.16.0', '3.17.0'],
 }
 SEARCH = [
-    {'g': 'com.google.code.gson', 'a': 'gson', 'v': '2.13.1', 'latestVersion': '2.13.1', 'versionCount': 40},
-    {'g': 'org.lucee', 'a': 'gson', 'v': '2.13.1', 'latestVersion': '2.9.0', 'versionCount': 3},
-    {'g': 'com.squareup.okhttp3', 'a': 'okhttp', 'v': '4.12.0', 'latestVersion': '5.0.0-alpha.14', 'versionCount': 60},
+    {'g': 'org.lucee', 'a': 'gson', 'v': '2.13.1', 'latestVersion': '2.9.0', 'versionCount': 3, 'timestamp': 1760000000000},
+    {'g': 'com.google.code.gson', 'a': 'gson', 'v': '2.13.1', 'latestVersion': '2.13.1', 'versionCount': 40, 'timestamp': 1740000000000},
+    {'g': 'com.squareup.okhttp', 'a': 'okhttp', 'v': '2.7.5', 'latestVersion': '2.7.5', 'versionCount': 30, 'timestamp': 1450000000000},
+    {'g': 'com.squareup.okhttp3', 'a': 'okhttp', 'v': '4.12.0', 'latestVersion': '5.0.0-alpha.14', 'versionCount': 60, 'timestamp': 1750000000000},
     {'g': 'org.apache.commons', 'a': 'commons-lang3', 'v': '3.17.0', 'latestVersion': '3.17.0', 'versionCount': 20},
 ]
 GOOGLE = {
@@ -140,6 +142,7 @@ class ResolveTest(unittest.TestCase):
         self.assertIn('org.apache.commons:commons-lang3:3.17.0', text)
         self.assertIn('androidx.annotation:annotation:1.9.1', text)
         self.assertIn('com.squareup.okhttp3:okhttp:', text)
+        self.assertNotIn('com.squareup.okhttp:okhttp:', text)
         self.assertTrue(all(r['to'] for r in report))
 
 
