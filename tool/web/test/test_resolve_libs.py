@@ -24,6 +24,7 @@ SEARCH = [
     {'g': 'org.lucee', 'a': 'gson', 'v': '2.13.1', 'latestVersion': '2.9.0', 'versionCount': 3, 'timestamp': 1760000000000},
     {'g': 'com.google.code.gson', 'a': 'gson', 'v': '2.13.1', 'latestVersion': '2.13.1', 'versionCount': 40, 'timestamp': 1740000000000},
     {'g': 'com.squareup.okhttp', 'a': 'okhttp', 'v': '2.7.5', 'latestVersion': '2.7.5', 'versionCount': 30, 'timestamp': 1450000000000},
+    {'g': 'org.wso2.orbit.com.squareup.okhttp', 'a': 'okhttp', 'v': '4.12.0.wso2v5', 'latestVersion': '4.12.0.wso2v5', 'versionCount': 5, 'timestamp': 1760000000000},
     {'g': 'com.squareup.okhttp3', 'a': 'okhttp', 'v': '4.12.0', 'latestVersion': '5.0.0-alpha.14', 'versionCount': 60, 'timestamp': 1750000000000},
     {'g': 'org.apache.commons', 'a': 'commons-lang3', 'v': '3.17.0', 'latestVersion': '3.17.0', 'versionCount': 20},
 ]
@@ -143,6 +144,7 @@ class ResolveTest(unittest.TestCase):
         self.assertIn('androidx.annotation:annotation:1.9.1', text)
         self.assertIn('com.squareup.okhttp3:okhttp:', text)
         self.assertNotIn('com.squareup.okhttp:okhttp:', text)
+        self.assertNotIn('wso2', text)
         self.assertTrue(all(r['to'] for r in report))
 
 

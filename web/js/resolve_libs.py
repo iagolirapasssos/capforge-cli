@@ -178,10 +178,15 @@ class Maven:
         return found
 
 
+REPACKAGERS = ('orbit', 'repack', 'shaded', 'bundles', 'servicemix', 'wso2', 'jenkins-ci', 'webjars', 'osgi')
+
+
 def group_score(group, artifact):
     g = group.lower()
     a = artifact.lower()
     first = a.split('-')[0]
+    if any(x in g.split('.') for x in REPACKAGERS):
+        return 0
     score = 0
     if g.split('.')[-1] == a or g.split('.')[-1] == first:
         score += 3
@@ -227,10 +232,11 @@ def find(maven, artifact, version=None, group=None):
         docs = [d for d in docs if d.get('a') == artifact]
     central = None
     if docs:
-        # Groups named like the artifact first; among those, the one released most
-        # recently (com.squareup.okhttp3 over the old com.squareup.okhttp).
-        docs.sort(key=lambda d: (min(group_score(d.get('g', ''), artifact), 2), d.get('timestamp', 0),
-                                 d.get('versionCount', 0)), reverse=True)
+        # Groups named like the artifact first; among those, the one with the most
+        # releases (com.squareup.okhttp3 over the old com.squareup.okhttp and over
+        # repackaged copies), then the shortest group.
+        docs.sort(key=lambda d: (min(group_score(d.get('g', ''), artifact), 2), d.get('versionCount', 0),
+                                 -len(d.get('g', '').split('.'))), reverse=True)
         g = docs[0]['g']
         if version:
             central = (g, artifact, version, 'Maven Central')
