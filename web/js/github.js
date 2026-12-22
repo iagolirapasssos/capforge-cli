@@ -44,6 +44,7 @@ jobs:
           v=""
           if has verbose; then v="-v"; fi
           run() { echo "> capforge $*"; capforge $v "$@"; }
+          fetch() { curl -fsSL -A capforge-web-build --retry 4 --retry-delay 5 --retry-max-time 120 -o "$2" "$1"; }
           {
             set -e
             if has autolibs && [ -f .capforge-web/resolve_libs.py ]; then
@@ -58,7 +59,15 @@ jobs:
                 case "$url" in https://*) ;; *) echo "Skipping $name: its address must start with https://"; continue ;; esac
                 if [ ! -f "deps/$name" ]; then
                   echo "> download deps/$name"
-                  curl -fsSL --retry 6 --retry-delay 5 --retry-max-time 180 -o "deps/$name" "$url" || { echo "error: could not download $url"; exit 1; }
+                  if ! fetch "$url" "deps/$name"; then
+                    # Maven Central limits busy addresses; Google keeps a mirror of it.
+                    case "$url" in
+                      https://repo1.maven.org/maven2/*|https://repo.maven.apache.org/maven2/*)
+                        echo "> download it from Google's mirror of Maven Central"
+                        fetch "https://maven-central.storage-download.googleapis.com/maven2/\${url#*/maven2/}" "deps/$name" || { echo "error: could not download $url"; exit 1; } ;;
+                      *) echo "error: could not download $url"; exit 1 ;;
+                    esac
+                  fi
                 fi
               done < deps/urls.txt
             fi
