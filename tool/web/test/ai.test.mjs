@@ -14,6 +14,8 @@ test('the prompt asks for the JSON with capforge.yml and the manifest', () => {
   assert.match(p, /"ios\/PatternVibrator\.swift"/);
   assert.match(p, /## How to write the extension/);
   assert.match(p, /@SimpleFunction/);
+  assert.match(p, /## Choosing library versions/);
+  assert.match(p, /highest minSdk of all the libraries/);
   const short = buildPrompt({ request: 'x', language: 'kotlin', ios: false, guide: false });
   assert.ok(short.length < p.length / 2, 'the short prompt is short');
   assert.match(short, /kotlin-stdlib/);

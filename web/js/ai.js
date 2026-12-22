@@ -73,7 +73,16 @@ Rules for the JSON:
 - Write every file completely: no "...", no placeholders, no "rest of the code here".
 - Don't send binary files. The editor adds the icon, assets/icon.png. Files the extension ships go in assets/ as text and are listed under assets: in capforge.yml.
 - capforge.yml: keep the keys of the template below. List every library the code uses under dependencies: as group:artifact:version, with versions that really exist on Maven Central or Google's Maven repository.${kotlin ? ' Kotlin projects list org.jetbrains.kotlin:kotlin-stdlib and set kotlin.compiler_version.' : ''}
-- src/AndroidManifest.xml: package="${exPkg}", and every permission, feature, service, receiver or provider the code needs.`);
+- src/AndroidManifest.xml: package="${exPkg}", and every permission, feature, service, receiver or provider the code needs.
+
+## Choosing library versions
+
+App Inventor apps ship their own old AndroidX, and those versions always win: appcompat 1.0.0, core 1.9.0, fragment 1.0.0, lifecycle 2.0.0, annotation 1.0.0. A library compiled against newer AndroidX builds, but can crash at runtime. So for every library:
+
+1. Look up its versions and pick the newest one whose own dependencies need no newer AndroidX than the list above. When the newest version needs more, choose an older version that doesn't, and say so in README.md.
+2. Check the minSdk in the library's AndroidManifest.xml. Set min_sdk in capforge.yml to at least the highest minSdk of all the libraries, or the build fails with "minSdkVersion cannot be smaller than version N declared in library".
+3. Prefer plain Java libraries and Android's own APIs over AndroidX or Jetpack ones. Never use Jetpack Compose.
+4. List in README.md each library, the version you chose, its minSdk and why, so the user can check it.`);
   parts.push(`## Templates\n\ncapforge.yml:\n\n\`\`\`yaml\n${config(kotlin).trim()}\n\`\`\`\n\nsrc/AndroidManifest.xml:\n\n\`\`\`xml\n${manifest(exPkg).trim()}\n\`\`\``);
   parts.push(guide ? `## How to write the extension\n\n${guideText()}` : `## How to write the extension\n\n${rulesText()}`);
   parts.push('Now reply with the JSON object only.');
