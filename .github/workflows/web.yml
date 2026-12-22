@@ -25,7 +25,13 @@ jobs:
       - name: Finding libraries on Maven
         env:
           LIVE: '1'
-        run: python3 -m unittest discover -v -s tool/web/test -p 'test_*.py'
+        run: |
+          set -o pipefail
+          if ! python3 -m unittest discover -v -s tool/web/test -p 'test_*.py' 2>&1 | tee "$RUNNER_TEMP/py.txt"; then
+            msg=$(grep -E "FAIL|ERROR|Error|assert|found|warning|dependencies|- " "$RUNNER_TEMP/py.txt" | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Maven lookup test::$msg"
+            exit 1
+          fi
 
   examples:
     runs-on: ubuntu-24.04
