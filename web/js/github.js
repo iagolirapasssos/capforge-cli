@@ -119,6 +119,16 @@ function unb64(text) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** GitHub didn't answer: no connection, or a reply the browser couldn't read. */
+export class NetworkError extends Error {
+  constructor(method, path, cause) {
+    super(cause && cause.message ? cause.message : 'Failed to fetch');
+    this.method = method;
+    this.path = path.split('?')[0];
+    this.cause = cause;
+  }
+}
+
 export class GitHubError extends Error {
   constructor(status, message, scopes) {
     super(message);
@@ -152,7 +162,7 @@ export class Builder {
   }
 
   async call(method, path, body, { raw = false, allow = [] } = {}) {
-    const res = await fetch(API + path, {
+    const init = {
       method,
       headers: {
         Authorization: `Bearer ${this.token}`,
@@ -162,7 +172,24 @@ export class Builder {
       },
       body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store',
-    });
+    };
+    // A dropped connection, or an error page without CORS headers, reaches the browser
+    // as a TypeError. Try again a few times before giving up.
+    let res = null;
+    for (let i = 0; ; i++) {
+      try {
+        res = await fetch(API + path, init);
+        if (res.status >= 500 && i < 3 && method === 'GET') {
+          await sleep(1500 * (i + 1));
+          continue;
+        }
+        break;
+      } catch (e) {
+        if (!(e instanceof TypeError)) throw e;
+        if (i >= 3) throw new NetworkError(method, path, e);
+        await sleep(1500 * (i + 1));
+      }
+    }
     if (allow.includes(res.status)) return { status: res.status };
     if (!res.ok) {
       let msg = res.statusText;
@@ -223,6 +250,7 @@ export class Builder {
    * @param {Record<string, string|Uint8Array>} files
    */
   async start(files, { options = 'sync\n', cliVersion = 'latest', resolver = '', onLog = () => {} } = {}) {
+    onLog('check');
     await this.ensureRepo(onLog);
     const id = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 7);
     onLog('upload');

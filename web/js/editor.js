@@ -6,7 +6,7 @@ import { t, lang, setLang, applyI18n } from './i18n.js';
 import { newProjectFiles, packageFor, pascalCase, swiftSource, javaSource, kotlinSource } from './templates.js';
 import { CLI_VERSION } from './templates-data.js';
 import { exampleList, exampleFiles } from './examples.js';
-import { Builder, GitHubError, TOKEN_URL } from './github.js';
+import { Builder, GitHubError, NetworkError, TOKEN_URL } from './github.js';
 import * as L from './libraries.js';
 import { setupCompletion } from './completion-ui.js';
 import { buildPrompt, parseAiReply } from './ai.js';
@@ -2477,7 +2477,14 @@ function handleBuildError(e) {
       if (e.scopes !== null && (!/\brepo\b/.test(scopes) || !/\bworkflow\b/.test(scopes))) msg = t('errScopes', scopes || '-');
       else msg = t('errForbidden', e.message);
     } else msg = `GitHub ${e.status}: ${e.message}`;
-  } else if (e instanceof TypeError) msg = t('errNetwork');
+  } else if (e instanceof NetworkError) {
+    msg = t('errNetwork');
+    log(t('errNetworkDetail', `${e.method} ${e.path}`, e.message), 't');
+  } else if (e instanceof TypeError) {
+    // A bug of the editor, not the network: say what it was.
+    console.error(e);
+    msg = t('errEditor', e.message);
+  }
   log(msg, 'e');
   status(t('buildFailedShort'));
   setSteps([]);
