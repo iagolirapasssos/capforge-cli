@@ -184,6 +184,7 @@ body { overflow: hidden; }
 .prob .ms { font-size: 18px; }
 .prob.error .ms { color: var(--err); }
 .prob.warn .ms { color: var(--warn); }
+.prob.info .ms { color: var(--accent); }
 .prob .where { color: var(--text-3); font-size: 12px; margin-left: auto; white-space: nowrap; }
 .empty { padding: 22px; color: var(--text-3); text-align: center; font-size: 13px; }
 .out-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
@@ -354,3 +355,11 @@ li.CodeMirror-hint-active .cf-hint-icon, li.CodeMirror-hint-active .cf-hint-deta
 .build-opts .check.opt input { margin-top: 2px; flex-shrink: 0; }
 .build-opts .opt-hint { display: block; font-size: 12px; margin-top: 2px; }
 .cmd-preview { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+
+/* AI mode */
+.ai-mode .ai-step { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font-size: 14px; }
+.ai-mode .ai-step .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
+.ai-mode textarea.input { width: 100%; resize: vertical; }
+.ai-mode .ai-prompt { color: var(--text-2); }
+.ai-mode .ai-actions { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+.ai-mode .ai-err { margin-top: 6px; white-space: pre-wrap; }

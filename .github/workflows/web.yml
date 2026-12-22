@@ -22,6 +22,10 @@ jobs:
           git diff --exit-code web/js/templates-data.js
       - name: Refactoring tests
         run: node --test "tool/web/test/*.test.mjs"
+      - name: Finding libraries on Maven
+        env:
+          LIVE: '1'
+        run: python3 -m unittest discover -v -s tool/web/test -p 'test_*.py'
 
   examples:
     runs-on: ubuntu-24.04
@@ -75,6 +79,9 @@ jobs:
         run: |
           bash -eo pipefail ../web-build-step.sh
           test -f deps/commons-lang3-3.17.0.jar
+          grep -q "commons-codec:commons-codec:1.17.1" capforge.yml
+          grep -q "found commons-codec-1.17.1.jar" build.log
+          test -f "$RUNNER_TEMP/resolved.json"
           ls -la out
           ls out/*.aix
           grep -q "capforge deps tree" build.log

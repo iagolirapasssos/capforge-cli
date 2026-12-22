@@ -355,7 +355,7 @@ export function syncManifestPackage(project, oldPkg) {
 }
 
 /** Problems that would stop a build or make the extension Android-only. */
-export function checkProject(project, t) {
+export function checkProject(project, t, { autolibs = false } = {}) {
   const problems = [];
   const files = project.files;
   const cfg = files['capforge.yml'] ?? files['rush.yml'];
@@ -390,8 +390,14 @@ export function checkProject(project, t) {
     const urls = files['deps/urls.txt'] || '';
     for (const d of yamlList(cfg, 'dependencies')) {
       const later = new RegExp(`^\\s*${d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s+https://`, 'm').test(urls);
-      if (/\.(jar|aar)$/i.test(d) && !d.includes(':') && files['deps/' + d] === undefined && !later) {
+      const missingFile = /\.(jar|aar)$/i.test(d) && !d.includes(':') && files['deps/' + d] === undefined && !later;
+      const noVersion = /^[A-Za-z0-9_-]+$/.test(d) || /^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+(:(latest|\+|latest\.release))?$/i.test(d);
+      if ((missingFile || noVersion) && autolibs) {
+        problems.push({ level: 'info', path: configPath(project), text: t('pDepFromMaven', d) });
+      } else if (missingFile) {
         problems.push({ level: 'error', path: configPath(project), text: t('pNoDep', d) });
+      } else if (noVersion) {
+        problems.push({ level: 'error', path: configPath(project), text: t('pDepNoVersion', d) });
       }
     }
   }

@@ -40,13 +40,17 @@ jobs:
         run: |
           set -o pipefail
           opts=" $(tr '\\n' ' ' < .capforge-web/options 2>/dev/null || true) "
-          rm -rf .capforge-web
           has() { case "$opts" in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
           v=""
           if has verbose; then v="-v"; fi
           run() { echo "> capforge $*"; capforge $v "$@"; }
           {
             set -e
+            if has autolibs && [ -f .capforge-web/resolve_libs.py ]; then
+              echo "> find on Maven the libraries capforge.yml lists without a file or version"
+              python3 .capforge-web/resolve_libs.py . --report "$RUNNER_TEMP/resolved.json" || echo "warning: could not look up the libraries"
+            fi
+            rm -rf .capforge-web
             if [ -f deps/urls.txt ]; then
               while read -r name url _; do
                 case "$name" in ''|'#'*) continue ;; esac
@@ -76,6 +80,7 @@ jobs:
           mkdir -p "$result/out"
           if [ -d out ]; then cp -R out/. "$result/out/"; fi
           if [ -d ios ]; then cp -R ios "$result/"; fi
+          if [ -f "$RUNNER_TEMP/resolved.json" ]; then cp "$RUNNER_TEMP/resolved.json" "$result/"; fi
           if [ -f build.log ]; then cp build.log "$result/"; else echo "The build did not start. See the workflow run." > "$result/build.log"; fi
           version=$( (capforge --version 2>/dev/null || true) | grep -Eo '[0-9]+\\.[0-9]+\\.[0-9]+' | head -1)
           printf '{"outcome":"%s","cli":"%s","run":"%s"}\\n' "$OUTCOME" "$version" "$GITHUB_RUN_ID" > "$result/status.json"
@@ -208,7 +213,7 @@ export class Builder {
    * Commits the project to build/<id>, which starts the workflow.
    * @param {Record<string, string|Uint8Array>} files
    */
-  async start(files, { options = 'sync\n', cliVersion = 'latest', onLog = () => {} } = {}) {
+  async start(files, { options = 'sync\n', cliVersion = 'latest', resolver = '', onLog = () => {} } = {}) {
     await this.ensureRepo(onLog);
     const id = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '-' + Math.random().toString(36).slice(2, 7);
     onLog('upload');
@@ -225,6 +230,7 @@ export class Builder {
     }
     tree.push({ path: '.github/workflows/capforge-build.yml', mode: '100644', type: 'blob', content: buildWorkflow(cliVersion) });
     tree.push({ path: '.capforge-web/options', mode: '100644', type: 'blob', content: options });
+    if (resolver) tree.push({ path: '.capforge-web/resolve_libs.py', mode: '100644', type: 'blob', content: resolver });
     const t = await this.api('POST', `/repos/${this.slug}/git/trees`, { tree }, { retry: 5 });
     const commit = await this.api('POST', `/repos/${this.slug}/git/commits`, {
       message: `Build ${id}`,
@@ -297,14 +303,16 @@ export class Builder {
     let log = '';
     const outputs = [];
     const generated = [];
+    let resolved = [];
     for (const e of tree.tree) {
       if (e.type !== 'blob') continue;
       if (e.path === 'status.json') status = JSON.parse(dec.decode(await blob(e.sha)));
       else if (e.path === 'build.log') log = dec.decode(await blob(e.sha));
+      else if (e.path === 'resolved.json') resolved = JSON.parse(dec.decode(await blob(e.sha)));
       else if (e.path.startsWith('out/')) outputs.push({ name: e.path.slice(4), bytes: await blob(e.sha) });
       else if (/^ios\/[^/]+\.swift$/.test(e.path)) generated.push({ path: e.path, bytes: await blob(e.sha) });
     }
-    return { outcome: status.outcome || 'failure', cli: status.cli || '', log, outputs, generated };
+    return { outcome: status.outcome || 'failure', cli: status.cli || '', log, outputs, generated, resolved };
   }
 
   /** Deletes the branches of a build. */

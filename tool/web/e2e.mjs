@@ -3,6 +3,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { exampleFiles } from '../../web/js/examples.js';
 
 const base = process.argv[2] || 'http://localhost:8123';
 const out = process.argv[3] || 'e2e-out';
@@ -265,6 +266,24 @@ await shot('10-dark-pt');
 await page.reload();
 await page.waitForSelector('.tab.active');
 check((await page.evaluate(() => window.capforge.S.project.name)) === 'Teste', 'last project reopens after reload');
+
+// AI mode: a prompt to copy, and a project from the JSON an AI answers.
+await page.click('#btnAi');
+await page.locator('.ai-mode textarea').first().fill('Shows a random quote');
+const aiPrompt = await page.locator('[data-test="ai-prompt"]').inputValue();
+check(aiPrompt.includes('Shows a random quote') && aiPrompt.includes('"capforge.yml"') && aiPrompt.includes('"src/AndroidManifest.xml"'), 'AI mode writes the prompt');
+await page.fill('[data-test="ai-reply"]', 'Sorry, I cannot help with that.');
+await page.click('[data-test="ai-create"]');
+check(((await page.textContent('.ai-err')) || '').length > 0, 'AI mode explains an answer without JSON');
+const quotes = {};
+for (const [path, v] of Object.entries(exampleFiles('quotes').files)) if (typeof v === 'string' && !path.startsWith('.')) quotes[path] = v;
+await page.fill('[data-test="ai-reply"]', 'Here you go:\n```json\n' + JSON.stringify({ name: 'Quotes', package: 'com.capforge.quotes', files: quotes }, null, 2) + '\n```');
+await shot('11-ai-mode');
+await page.click('[data-test="ai-create"]');
+await page.waitForFunction(() => window.capforge.S.project && window.capforge.S.project.name === 'Quotes');
+const aiFiles = await files();
+check(aiFiles.includes('capforge.yml') && aiFiles.includes('src/AndroidManifest.xml') && aiFiles.includes('src/com/capforge/quotes/Quotes.java'), 'AI mode creates the project from the JSON');
+check(aiFiles.includes('assets/icon.png'), 'AI mode adds the icon');
 
 const real = errors.filter((e) => !/401|Bad credentials|Failed to load resource/.test(e));
 check(real.length === 0, 'no errors in the console' + (real.length ? ': ' + real.join(' | ') : ''));

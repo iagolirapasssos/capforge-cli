@@ -34,6 +34,20 @@ counter
    └─── com.google.errorprone:error_prone_annotations:2.38.0 (private: default)
 ```
 
+### Libraries the web editor finds on Maven
+
+In the web editor, with **Find libraries on Maven** on (the default), a dependency doesn't
+need its file or its version. The build looks these up before `capforge build`:
+
+- a JAR or AAR file name that `deps` lacks, such as `gson-2.13.1.jar`;
+- a bare name, such as `okhttp`, which gets the newest stable version;
+- a coordinate without a version, or with `latest`: `com.squareup.okhttp3:okhttp`.
+
+It searches Maven Central, then Google's Maven repository, and writes the full coordinate
+into `capforge.yml`, in the build and in the editor, so the library comes with what it
+needs. A short name that several groups use takes the group named like it. In the
+terminal, write the full `group:artifact:version` yourself.
+
 ## Placing libraries
 
 Every library the extension ships is private unless `libraries` places it elsewhere,

@@ -9,6 +9,7 @@ import { exampleList, exampleFiles } from './examples.js';
 import { Builder, GitHubError, TOKEN_URL } from './github.js';
 import * as L from './libraries.js';
 import { setupCompletion } from './completion-ui.js';
+import { buildPrompt, parseAiReply } from './ai.js';
 
 export const DONATE_URL = 'https://buy.stripe.com/14A8wO2Efb9teHd2JK04802';
 export const STUDIO_URL = 'https://iagolirapasssos.github.io/capforge-studio/';
@@ -674,6 +675,7 @@ function showWelcome() {
   const cards = h('div', { class: 'cards' },
     cardBtn('add_box', t('newProject'), t('newProjectAbout'), () => newProjectDialog()),
     cardBtn('auto_awesome_mosaic', t('examples'), t('examplesAbout'), () => examplesDialog()),
+    cardBtn('auto_awesome', t('aiMode'), t('aiModeAbout'), () => aiDialog()),
     cardBtn('folder_zip', t('importZip'), t('importAbout'), () => $('#fileZip').click()),
     cardBtn('construction', t('howBuild'), t('howBuildAbout'), () => (S.settings.token ? build() : settingsDialog())));
   inner.append(cards);
@@ -1558,6 +1560,125 @@ function newProjectDialog() {
   });
 }
 
+// ---------------------------------------------------------------- AI mode
+
+const aiDraft = { request: '', name: '', reply: '' };
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = h('textarea', { style: { position: 'fixed', opacity: '0' } });
+    ta.value = text;
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  }
+}
+
+function aiErrorText(e) {
+  const m = String(e && e.message || e);
+  if (m === 'empty') return t('aiErrEmpty');
+  if (m === 'nojson') return t('aiErrNoJson');
+  if (m.startsWith('json:')) return t('aiErrJson', m.slice(5));
+  if (m === 'nofiles') return t('aiErrNoFiles');
+  if (m.startsWith('missing:')) return t('aiErrMissing', m.slice(8));
+  if (m === 'nosource') return t('aiErrNoSource');
+  return m;
+}
+
+/** AI mode: a prompt for any AI chat, and the project from the JSON it answers. */
+function aiDialog() {
+  const request = h('textarea', { class: 'input', rows: 4, spellcheck: 'true', placeholder: t('aiRequestHint') });
+  request.value = aiDraft.request;
+  const name = h('input', { class: 'input', value: aiDraft.name, placeholder: t('aiNameAuto'), spellcheck: 'false' });
+  const org = h('input', { class: 'input mono', value: S.settings.org || (S.user ? `io.github.${S.user.login.toLowerCase().replace(/[^a-z0-9_]/g, '')}` : 'com.example'), spellcheck: 'false' });
+  const language = h('select', { class: 'select' }, h('option', { value: 'java', text: 'Java' }), h('option', { value: 'kotlin', text: 'Kotlin' }));
+  language.value = S.settings.aiLanguage || 'java';
+  const ios = h('input', { type: 'checkbox', checked: S.settings.aiIos !== false });
+  const guide = h('input', { type: 'checkbox', checked: S.settings.aiGuide !== false });
+  const prompt = h('textarea', { class: 'input mono ai-prompt', rows: 8, readonly: true, 'data-test': 'ai-prompt' });
+  const size = h('span', { class: 'hint' });
+  const copyBtn = h('button', { class: 'btn', disabled: true, 'data-test': 'ai-copy' }, icon('content_copy'), t('aiCopy'));
+  const reply = h('textarea', { class: 'input mono', rows: 8, spellcheck: 'false', placeholder: t('aiReplyHint'), 'data-test': 'ai-reply' });
+  reply.value = aiDraft.reply;
+  const err = h('div', { class: 'hint ai-err', style: { color: 'var(--err)' } });
+
+  const makePrompt = () => {
+    aiDraft.request = request.value;
+    aiDraft.name = name.value;
+    S.settings.aiLanguage = language.value;
+    S.settings.aiIos = ios.checked;
+    S.settings.aiGuide = guide.checked;
+    if (org.value.trim()) S.settings.org = org.value.trim();
+    saveSettings();
+    if (!request.value.trim()) {
+      prompt.value = '';
+      size.textContent = '';
+      copyBtn.disabled = true;
+      return;
+    }
+    prompt.value = buildPrompt({ request: request.value, name: name.value, org: org.value, language: language.value, ios: ios.checked, guide: guide.checked });
+    size.textContent = t('aiSize', prompt.value.length.toLocaleString());
+    copyBtn.disabled = false;
+  };
+  [request, name, org, language, ios, guide].forEach((el) => el.addEventListener('input', makePrompt));
+  [language, ios, guide].forEach((el) => el.addEventListener('change', makePrompt));
+  copyBtn.addEventListener('click', async () => {
+    makePrompt();
+    const ok = await copyText(prompt.value);
+    toast(ok ? t('aiCopied') : t('aiCopyFailed'), { kind: ok ? 'ok' : 'err', icon: ok ? 'content_paste_go' : 'error' });
+    if (!ok) prompt.select();
+  });
+  reply.addEventListener('input', () => { aiDraft.reply = reply.value; err.textContent = ''; });
+
+  const create = async () => {
+    let res;
+    try {
+      res = parseAiReply(reply.value, { language: language.value });
+    } catch (e) {
+      err.textContent = aiErrorText(e);
+      reply.focus();
+      return;
+    }
+    m.close();
+    aiDraft.reply = '';
+    await createProject(res.name, res.files);
+    const moved = res.warnings.filter((w) => w.startsWith('moved:')).length;
+    const skipped = res.warnings.filter((w) => w.startsWith('skip:')).map((w) => w.slice(5));
+    toast(t('aiCreated', res.name), { kind: 'ok', icon: 'auto_awesome', timeout: 9000 });
+    if (res.warnings.includes('noextension')) toast(t('aiNoExtension'), { kind: 'err', timeout: 12000 });
+    if (moved) toast(t('aiMoved', moved), { icon: 'drive_file_move', timeout: 9000 });
+    if (skipped.length) toast(t('aiSkipped', skipped.join(', ')), { icon: 'block', timeout: 12000 });
+  };
+
+  const m = modal({
+    title: t('aiMode'), icon: 'auto_awesome', wide: true,
+    body: h('div', { class: 'ai-mode' },
+      h('p', { class: 'hint', text: t('aiLead') }),
+      h('h3', { class: 'ai-step' }, h('span', { class: 'n', text: '1' }), t('aiStep1')),
+      h('div', { class: 'field' }, h('label', { text: t('aiRequest') }), request),
+      h('div', { class: 'row' },
+        h('div', { class: 'field' }, h('label', { text: t('extName') }), name),
+        h('div', { class: 'field' }, h('label', { text: t('organization') }), org),
+        h('div', { class: 'field' }, h('label', { text: t('language') }), language)),
+      h('label', { class: 'check' }, ios, h('span', { text: t('aiIos') })),
+      h('label', { class: 'check' }, guide, h('span', { text: t('aiGuide') })),
+      h('h3', { class: 'ai-step' }, h('span', { class: 'n', text: '2' }), t('aiStep2')),
+      prompt,
+      h('div', { class: 'ai-actions' }, copyBtn, size),
+      h('h3', { class: 'ai-step' }, h('span', { class: 'n', text: '3' }), t('aiStep3')),
+      reply, err),
+    foot: [h('button', { class: 'btn', text: t('cancel'), onclick: () => m.close() }),
+      h('button', { class: 'btn primary', onclick: create, 'data-test': 'ai-create' }, icon('auto_awesome'), t('aiCreate'))],
+  });
+  makePrompt();
+  request.focus();
+}
+
 function examplesDialog() {
   const grid = h('div', { class: 'cards' });
   const m = modal({ title: t('examples'), icon: 'auto_awesome_mosaic', wide: true, body: h('div', {}, h('p', { text: t('examplesLead') }), grid) });
@@ -1772,11 +1893,15 @@ function librariesSection(cfgPath) {
   const libs = L.libraries(S.project, cfgPath);
   const list = h('div', { class: 'libs' });
   for (const lib of libs) {
-    const missing = lib.kind === 'file' && !lib.present;
-    const sub = lib.kind === 'url' ? (lib.present ? t('libFromUrlHere') : t('libFromUrlLater'))
-      : lib.kind === 'file' ? (missing ? t('libMissingFile') : 'deps/' + lib.dep) : t('kind_maven');
+    const lookup = L.needsLookup(lib.dep, S.project);
+    const auto = lookup && currentBuildOptions().autolibs;
+    const missing = !auto && (lookup || (lib.kind === 'file' && !lib.present));
+    const sub = auto ? t('libFromMaven')
+      : lib.kind === 'url' ? (lib.present ? t('libFromUrlHere') : t('libFromUrlLater'))
+      : lib.kind === 'file' ? (missing ? t('libMissingFile') : 'deps/' + lib.dep)
+      : lookup ? t('libNoVersion') : t('kind_maven');
     const row = h('div', { class: 'lib-item' + (missing ? ' bad' : ''), title: lib.url || lib.dep },
-      icon(missing ? 'error' : KIND_ICON[lib.kind], 'small'),
+      icon(missing ? 'error' : auto ? 'travel_explore' : KIND_ICON[lib.kind], 'small'),
       h('div', { class: 'grow lib-text' }, h('div', { class: 'lib-name', text: lib.dep }), h('div', { class: 'hint', text: sub })),
       scopeSelect(lib.scope, (v) => setScopeCommand(lib.dep, v)),
       h('button', { class: 'icon-btn sm', title: t('libRemove'), onclick: () => removeLibraryCommand(lib.dep) }, icon('delete')));
@@ -1928,6 +2053,37 @@ function libraryDialog(tab = 'maven') {
 
 // ---------------------------------------------------------------- build options
 
+let resolverText = null;
+/** web/js/resolve_libs.py, which the build runs to find libraries on Maven. */
+async function resolverScript() {
+  if (resolverText === null) {
+    try {
+      const res = await fetch(new URL('./resolve_libs.py', import.meta.url));
+      resolverText = res.ok ? await res.text() : '';
+    } catch {
+      resolverText = '';
+    }
+  }
+  return resolverText;
+}
+
+/** Writes the libraries the build found on Maven into capforge.yml. */
+function applyFoundLibraries(found) {
+  const cfgPath = libConfig();
+  if (!cfgPath || !Array.isArray(found) || !found.length) return;
+  const before = S.project.files[cfgPath];
+  const after = L.applyResolved(before, found);
+  for (const f of found) {
+    if (f.to) log(t('libFound', f.from, f.to, f.source || 'Maven'), 's');
+    else log(t('libNotFound', f.from), 'e');
+  }
+  if (after !== before) {
+    S.project.files[cfgPath] = after;
+    refreshFiles([cfgPath]);
+    toast(t('libsFoundToast', found.filter((f) => f.to).length), { kind: 'ok', icon: 'travel_explore', timeout: 9000 });
+  }
+}
+
 function currentBuildOptions() {
   return L.buildOptions(S.settings.buildOpts || {});
 }
@@ -1950,6 +2106,10 @@ function buildOptionsForm({ compact = false } = {}) {
       S.settings.buildOpts = { ...currentBuildOptions(), [o.id]: input.checked };
       saveSettings();
       showCmd();
+      if (o.id === 'autolibs' && S.project) {
+        refreshProblems();
+        renderPanel();
+      }
       for (const other of document.querySelectorAll(`.build-opts input[data-opt="${o.id}"]`)) if (other !== input) other.checked = input.checked;
     });
     input.dataset.opt = o.id;
@@ -1980,7 +2140,7 @@ const refreshProblems = debounce(() => {
   if (!S.project) {
     S.problems = [];
   } else {
-    S.problems = R.checkProject(S.project, t);
+    S.problems = R.checkProject(S.project, t, { autolibs: currentBuildOptions().autolibs });
   }
   renderProblems();
 }, 400);
@@ -1997,7 +2157,7 @@ function renderProblems() {
     return;
   }
   for (const pr of S.problems) {
-    const row = h('div', { class: 'prob ' + pr.level }, icon(pr.level === 'error' ? 'error' : 'warning'),
+    const row = h('div', { class: 'prob ' + pr.level }, icon(pr.level === 'error' ? 'error' : pr.level === 'info' ? 'travel_explore' : 'warning'),
       h('span', { text: pr.text }), pr.path ? h('span', { class: 'where', text: pr.path }) : null);
     if (pr.path) row.addEventListener('click', () => openFile(pr.path));
     box.append(row);
@@ -2222,6 +2382,7 @@ async function build() {
     for (const c of L.buildCommands(opts, { downloads: hasUrlDownloads() })) log('  ' + c, 't');
     const started2 = await builder.start(S.project.files, {
       options: L.optionsFile(opts),
+      resolver: opts.autolibs ? await resolverScript() : '',
       cliVersion: S.settings.cliVersion || 'latest',
       onLog: (k) => log(t('stage_' + k)),
     });
@@ -2252,6 +2413,7 @@ async function build() {
       logBuildOutput(result.log);
     }
     if (result.missing) log(t('noResult'), 'e');
+    applyFoundLibraries(result.resolved);
     const ok = result.outcome === 'success';
     S.project.builds = [...(S.project.builds || []), {
       time: Date.now(), outcome: ok ? 'success' : 'failure', seconds, url: result.run && result.run.html_url,
@@ -2597,6 +2759,7 @@ function saveCommand() {
 function wire() {
   $('#btnNew').addEventListener('click', () => newProjectDialog());
   $('#btnExamples').addEventListener('click', () => examplesDialog());
+  $('#btnAi').addEventListener('click', () => aiDialog());
   $('#btnImport').addEventListener('click', () => $('#fileZip').click());
   $('#btnExport').addEventListener('click', () => exportZip());
   $('#btnBuild').addEventListener('click', () => build());

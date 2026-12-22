@@ -302,9 +302,60 @@ export function renameLibraryFile(project, cfgPath, from, to) {
   return true;
 }
 
+// ---------------------------------------------------------------- libraries found on Maven
+
+/**
+ * Whether the build looks a dependency up on Maven (web/js/resolve_libs.py does it):
+ * a JAR or AAR that deps/ lacks and no web address downloads, a bare name such as
+ * "okhttp", or a coordinate without a version ("group:artifact" or ":latest").
+ */
+export function needsLookup(dep, project) {
+  const d = String(dep || '').trim();
+  const parts = d.split(':');
+  if (parts.length >= 2 && parts.every((x) => /^[A-Za-z0-9_.-]+$/.test(x))) {
+    return parts.length === 2 || (parts.length === 3 && ['latest', '+', 'latest.release'].includes(parts[2].toLowerCase()));
+  }
+  if (/\.(jar|aar)$/i.test(d)) {
+    return project.files['deps/' + d] === undefined && !parseUrls(project.files[URLS_FILE])[d];
+  }
+  return /^[A-Za-z0-9_-]+$/.test(d);
+}
+
+/**
+ * Writes what the build found on Maven into capforge.yml: each entry becomes its
+ * coordinate, and a file name's key under libraries: becomes group:artifact.
+ * @param {{from: string, to: string|null}[]} found
+ */
+export function applyResolved(text, found) {
+  let out = String(text || '');
+  for (const f of found || []) {
+    if (!f || !f.to || !validCoordinate(f.to)) continue;
+    const have = listItems(out, 'dependencies');
+    if (!have.includes(f.from)) continue;
+    const lines = out.split('\n');
+    const i = keyLine(lines, 'dependencies');
+    const end = blockEnd(lines, i);
+    for (let j = i + 1; j < end; j++) {
+      const m = /^(\s*-\s*)(['"]?)([^'"#]+?)\2(\s*(#.*)?)$/.exec(lines[j]);
+      if (m && m[3].trim() === f.from) {
+        if (have.includes(f.to)) lines.splice(j, 1);
+        else lines[j] = `${m[1]}${f.to}${m[4] || ''}`;
+        break;
+      }
+    }
+    out = lines.join('\n');
+    if (!f.from.includes(':')) {
+      const scope = mapEntries(out, 'libraries')[f.from];
+      if (scope) out = setMapEntry(setMapEntry(out, 'libraries', f.from, null), 'libraries', libraryKey(f.to), scope);
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- build options
 
 export const BUILD_OPTIONS = [
+  { id: 'autolibs', def: true },
   { id: 'sync', def: true },
   { id: 'force', def: false },
   { id: 'clean', def: false },
@@ -324,6 +375,7 @@ export function buildOptions(saved = {}) {
 export function buildCommands(opts, { downloads = false } = {}) {
   const v = opts.verbose ? ' -v' : '';
   const cmds = [];
+  if (opts.autolibs) cmds.push('# find on Maven the libraries capforge.yml lists without a file or version');
   if (downloads) cmds.push('# download the files in deps/urls.txt into deps/');
   if (opts.clean) cmds.push(`capforge${v} clean`);
   if (opts.sync || opts.force) cmds.push(`capforge${v} deps sync${opts.force ? ' --force' : ''}`);

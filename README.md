@@ -74,6 +74,14 @@ builds extensions with nothing to install and no server:
   App Inventor, Android and Java members through call chains, the project's own classes
   and events, Swift for iOS, `capforge.yml`, `AndroidManifest.xml` and `ios/Info.plist`,
   with imports added for you.
+* **Create with AI:** describe the extension and the editor writes a complete prompt for any
+  AI chat (ChatGPT, Claude, Gemini, DeepSeek...). Paste back the JSON it answers, and the
+  editor creates the project from it, with `capforge.yml`, `AndroidManifest.xml`, the code
+  and the iOS side. The editor itself sends nothing to any AI.
+* **Libraries found on Maven:** list `gson-2.13.1.jar`, `okhttp` or
+  `com.squareup.okhttp3:okhttp` in `capforge.yml` with no file in `deps/`, and the build
+  finds it on Maven Central or Google's Maven repository, downloads it with what it needs,
+  and writes its full coordinate back into `capforge.yml`.
 * **Builds with CapForge CLI on GitHub Actions in your own account.** The editor commits
   the project to a private `capforge-builds` repository with a GitHub token that stays in
   your browser, follows the build, brings the `.aix` back and deletes the build branches.

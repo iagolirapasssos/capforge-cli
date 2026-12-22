@@ -78,10 +78,38 @@ test('build options and their commands', () => {
   const o = L.buildOptions({});
   assert.equal(o.sync, true);
   assert.equal(o.optimize, false);
-  assert.deepEqual(L.buildCommands(o), ['capforge deps sync', 'capforge build']);
+  assert.equal(o.autolibs, true);
+  assert.deepEqual(L.buildCommands(o), ['# find on Maven the libraries capforge.yml lists without a file or version', 'capforge deps sync', 'capforge build']);
+  assert.deepEqual(L.buildCommands(L.buildOptions({ autolibs: false })), ['capforge deps sync', 'capforge build']);
   const all = L.buildOptions({ force: true, clean: true, optimize: true, verbose: true, tree: true, ios: true });
   assert.deepEqual(L.buildCommands(all), [
-    'capforge -v clean', 'capforge -v deps sync --force', 'capforge -v build --optimize', 'capforge -v deps tree', 'capforge -v ios']);
-  assert.equal(L.optionsFile(L.buildOptions({ sync: false })), '\n');
-  assert.equal(L.optionsFile(o), 'sync\n');
+    '# find on Maven the libraries capforge.yml lists without a file or version', 'capforge -v clean', 'capforge -v deps sync --force', 'capforge -v build --optimize', 'capforge -v deps tree', 'capforge -v ios']);
+  assert.equal(L.optionsFile(L.buildOptions({ sync: false, autolibs: false })), '\n');
+  assert.equal(L.optionsFile(o), 'autolibs\nsync\n');
+});
+
+test('libraries the build looks up on Maven', () => {
+  const p = { files: { 'deps/mine.jar': new Uint8Array(1), 'deps/urls.txt': 'later-1.0.jar https://example.com/later-1.0.jar\n' } };
+  assert.ok(L.needsLookup('gson-2.13.1.jar', p));
+  assert.ok(L.needsLookup('okhttp', p));
+  assert.ok(L.needsLookup('com.google.code.gson:gson', p));
+  assert.ok(L.needsLookup('com.google.code.gson:gson:latest', p));
+  assert.ok(!L.needsLookup('com.google.code.gson:gson:2.13.1', p));
+  assert.ok(!L.needsLookup('mine.jar', p));
+  assert.ok(!L.needsLookup('later-1.0.jar', p));
+
+  const cfg = "version: '1.0'\ndependencies:\n- gson-2.13.1.jar   # JSON\n- okhttp\n- com.google.code.gson:gson:2.13.1\nlibraries:\n  gson-2.13.1.jar: provided\n";
+  const out = L.applyResolved(cfg, [
+    { from: 'gson-2.13.1.jar', to: 'com.google.code.gson:gson:2.13.1' },
+    { from: 'okhttp', to: 'com.squareup.okhttp3:okhttp:4.12.0' },
+    { from: 'nothing', to: null },
+    { from: 'evil', to: 'not a coordinate' },
+  ]);
+  assert.deepEqual(L.listItems(out, 'dependencies'), ['com.squareup.okhttp3:okhttp:4.12.0', 'com.google.code.gson:gson:2.13.1']);
+  assert.deepEqual(L.mapEntries(out, 'libraries'), { 'com.google.code.gson:gson': 'provided' });
+
+  const probs = checkProject({ files: { 'capforge.yml': 'dependencies:\n- gson-2.13.1.jar\n- okhttp\n' } }, (k) => k, { autolibs: true });
+  assert.deepEqual(probs.filter((x) => x.text.startsWith('pDep') || x.text === 'pNoDep').map((x) => x.level + ':' + x.text), ['info:pDepFromMaven', 'info:pDepFromMaven']);
+  const off = checkProject({ files: { 'capforge.yml': 'dependencies:\n- gson-2.13.1.jar\n- okhttp\n' } }, (k) => k);
+  assert.deepEqual(off.filter((x) => x.text.startsWith('pDep') || x.text === 'pNoDep').map((x) => x.level + ':' + x.text), ['error:pNoDep', 'error:pDepNoVersion']);
 });
