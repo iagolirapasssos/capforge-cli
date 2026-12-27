@@ -98,6 +98,29 @@ jobs:
           grep -q "capforge deps tree" build.log
           grep -q "capforge deps sync --force" build.log
 
+  build-errors:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ./
+      - name: Write projects with one mistake each
+        run: node tool/web/broken_projects.mjs "$RUNNER_TEMP/broken"
+      - name: Build them and keep the logs
+        shell: bash
+        run: |
+          for dir in "$RUNNER_TEMP"/broken/*/; do
+            name=$(basename "$dir")
+            echo "::group::$name"
+            if (cd "$dir" && capforge deps sync && capforge build) > "$dir/build.log" 2>&1; then
+              echo "::error::$name was expected to fail"
+            fi
+            cat "$dir/build.log"
+            echo "::endgroup::"
+          done
+
   browser:
     runs-on: ubuntu-24.04
     steps:
