@@ -120,6 +120,8 @@ jobs:
             cat "$dir/build.log"
             echo "::endgroup::"
           done
+      - name: The editor finds every mistake in the logs
+        run: node tool/web/check_build_errors.mjs "$RUNNER_TEMP/broken"
 
   browser:
     runs-on: ubuntu-24.04
@@ -138,6 +140,7 @@ jobs:
           python3 -m http.server 8123 --directory web > /dev/null 2>&1 &
           sleep 1
           node tool/web/e2e.mjs http://localhost:8123 "$RUNNER_TEMP/e2e"
+          node tool/web/e2e_build_errors.mjs http://localhost:8123 "$RUNNER_TEMP/e2e"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

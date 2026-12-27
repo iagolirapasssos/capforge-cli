@@ -1,0 +1,23 @@
+- Initializing ✓    ... (0.01s)
+- Syncing dev-dependencies ✓    ... (0.00s)
+┌ Syncing project dependencies
+│ info  Resolving 0 artifacts...
+│ info  Downloading resolved artifacts...
+└ ✓    ... (0.00s)
+- Adding resolved dependencies to your IDE's lib index ✓    ... (0.00s)
+- Initializing build ✓    ... (0.00s)
+┌ Compiling sources
+│ info  Picked 2 source files
+│ info  Pre-compiling helper enums...
+│ error /home/runner/work/_temp/broken/java-two-errors/src/com/capforge/counter/Counter.java:63: incompatible types: String cannot be converted to int
+│               int a = "text";
+│                       ^
+│ error /home/runner/work/_temp/broken/java-two-errors/src/com/capforge/counter/Counter.java:64: cannot find symbol
+│ error         throw new MissingError("an in the code");
+│                         ^
+│         symbol:   class MissingError
+│         location: class Counter
+│       2 errors
+└ ×    ... (1.80s)
+
+• BUILD FAILED (took 1.81s)

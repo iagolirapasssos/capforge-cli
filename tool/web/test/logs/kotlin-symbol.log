@@ -1,0 +1,16 @@
+- Initializing ✓    ... (0.01s)
+- Syncing dev-dependencies ✓    ... (0.00s)
+┌ Syncing project dependencies
+│ info  Resolving 1 artifacts...
+│ info  Downloading resolved artifacts...
+└ ✓    ... (0.18s)
+- Adding resolved dependencies to your IDE's lib index ✓    ... (0.00s)
+- Initializing build ✓    ... (0.01s)
+┌ Compiling sources
+│ info  Picked 1 source file
+│ error src/com/capforge/greeter/Greeter.kt:47:16: unresolved reference 'missingValue'.
+│               return missingValue
+│                      ^^^^^^^^^^^^
+└ ×    ... (5.14s)
+
+• BUILD FAILED (took 5.15s)

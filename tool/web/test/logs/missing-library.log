@@ -1,0 +1,7 @@
+- Initializing ✓    ... (0.01s)
+- Syncing dev-dependencies ✓    ... (0.00s)
+┌ Syncing project dependencies
+│ info  Resolving 1 artifacts...
+│ error Unable to resolve dependencies:
+  - com.example.nothing:missing-library:9.9.9: POM not found in any repository
+└ ×    ... (0.25s)

@@ -1,0 +1,18 @@
+- Initializing ✓    ... (0.01s)
+- Syncing dev-dependencies ✓    ... (0.00s)
+┌ Syncing project dependencies
+│ info  Resolving 0 artifacts...
+│ info  Downloading resolved artifacts...
+└ ✓    ... (0.00s)
+- Adding resolved dependencies to your IDE's lib index ✓    ... (0.00s)
+- Initializing build ✓    ... (0.00s)
+┌ Compiling sources
+│ info  Picked 2 source files
+│ info  Pre-compiling helper enums...
+│ error /home/runner/work/_temp/broken/java-syntax/src/com/capforge/counter/Counter.java:63: ';' expected
+│               int a = 1
+│                        ^
+│       1 error
+└ ×    ... (1.39s)
+
+• BUILD FAILED (took 1.39s)

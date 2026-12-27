@@ -7,6 +7,7 @@ import { newProjectFiles, packageFor, pascalCase, swiftSource, javaSource, kotli
 import { CLI_VERSION } from './templates-data.js';
 import { exampleList, exampleFiles } from './examples.js';
 import { Builder, GitHubError, NetworkError, TOKEN_URL } from './github.js';
+import * as B from './build-log.js';
 import * as L from './libraries.js';
 import { setupCompletion } from './completion-ui.js';
 import { buildPrompt, parseAiReply } from './ai.js';
@@ -32,6 +33,7 @@ const S = {
   applying: false,
   building: null,
   problems: [],
+  buildResult: null, // what the last build said: { time, url, log, items }
   user: null,
 };
 
@@ -2124,7 +2126,7 @@ function buildOptionsForm({ compact = false } = {}) {
 function buildOptionsDialog() {
   const m = modal({
     title: t('buildOptions'), icon: 'build_circle',
-    body: buildOptionsForm(),
+    body: h('div', {}, buildOptionsForm(), h('h3', { class: 'opts-title', text: t('afterBuild') }), afterBuildForm()),
     foot: [h('button', { class: 'btn', text: t('close'), onclick: () => m.close() }),
       h('button', { class: 'btn primary', onclick: () => { m.close(); build(); } }, icon('construction'), t('build'))],
   });
@@ -2149,10 +2151,18 @@ function renderProblems() {
   const box = $('#bpProblems');
   box.innerHTML = '';
   const badge = $('#problemCount');
-  const errors = S.problems.filter((p) => p.level === 'error').length;
-  badge.textContent = String(S.problems.length);
-  badge.className = 'badge' + (errors ? ' err' : S.problems.length ? ' warn' : '');
-  if (!S.problems.length) {
+  const built = buildProblems();
+  const errors = [...built, ...S.problems].filter((p) => p.level === 'error').length;
+  const total = built.length + S.problems.length;
+  badge.textContent = String(total);
+  badge.className = 'badge' + (errors ? ' err' : total ? ' warn' : '');
+  placeBuildProblems();
+  if (built.length) {
+    box.append(buildProblemsHead(built));
+    for (const it of built) box.append(buildProblemRow(it));
+    if (S.problems.length) box.append(h('div', { class: 'prob-head' }, icon('checklist', 'small'), h('span', { class: 'grow', text: t('projectChecks') })));
+  }
+  if (!total) {
     box.append(h('div', { class: 'empty', text: t('noProblems') }));
     return;
   }
@@ -2162,6 +2172,182 @@ function renderProblems() {
     if (pr.path) row.addEventListener('click', () => openFile(pr.path));
     box.append(row);
   }
+}
+
+// ---------------------------------------------------------------- problems found by the build
+
+function afterBuild() {
+  return B.afterBuildOptions(S.settings.afterBuild || {});
+}
+
+/** The compiler's messages that the Problems panel shows, by the user's options. */
+function buildProblems() {
+  const opts = afterBuild();
+  if (!opts.problems || !S.buildResult || !S.project || S.buildResult.project !== S.project.id) return [];
+  return S.buildResult.items.filter((it) => it.level === 'error' || opts.warnings);
+}
+
+/** Keeps what the build said about the project, with places in the text of now. */
+function setBuildResult(result) {
+  clearBuildMarks();
+  S.buildResult = result;
+  if (result) {
+    for (const it of result.items) {
+      if (it.line === null) continue;
+      const built = result.sent[it.path];
+      const now = S.project.files[it.path];
+      if (typeof built !== 'string' || typeof now !== 'string') continue;
+      it.code = built.split('\n')[it.line - 1];
+      it.line = B.findLine(built, now, it.line).line;
+    }
+    delete result.sent;
+  }
+  renderProblems();
+}
+
+function clearBuildMarks() {
+  for (const it of (S.buildResult && S.buildResult.items) || []) unmark(it);
+}
+
+function unmark(it) {
+  if (!it.mark) return;
+  it.mark.doc.removeLineClass(it.mark.handle, 'wrap', 'cf-line-' + it.level);
+  if (it.mark.text) it.mark.text.clear();
+  it.mark = null;
+}
+
+/** Follows the lines of the problems while the user edits, and marks them in the code. */
+function placeBuildProblems() {
+  if (!S.buildResult) return;
+  const shown = buildProblems();
+  const opts = afterBuild();
+  for (const it of S.buildResult.items) {
+    if (it.line === null || !it.path) continue;
+    if (it.mark) {
+      const path = docPath(it.mark.doc);
+      const n = it.mark.doc.getLineNumber(it.mark.handle);
+      if (path) it.path = path;
+      if (path && n !== null) it.line = n + 1;
+      else unmark(it); // the line was deleted, or an undo replaced the document
+    }
+    if (S.project && S.project.files[it.path] === undefined) {
+      const moved = B.projectPath(R.baseName(it.path), S.project.files); // an undone rename
+      if (moved) it.path = moved.path;
+    }
+    const text = S.project && S.project.files[it.path];
+    if (typeof text !== 'string' || !shown.includes(it)) {
+      unmark(it);
+      continue;
+    }
+    const code = text.split('\n')[it.line - 1];
+    it.edited = code !== it.code;
+    if (!it.mark) {
+      const doc = docFor(it.path);
+      if (it.line > doc.lineCount()) continue;
+      it.mark = { doc, handle: doc.getLineHandle(it.line - 1), text: null };
+    }
+    const { doc, handle } = it.mark;
+    const show = opts.mark && !it.edited;
+    doc[show ? 'addLineClass' : 'removeLineClass'](handle, 'wrap', 'cf-line-' + it.level);
+    if (!show && it.mark.text) {
+      it.mark.text.clear();
+      it.mark.text = null;
+    } else if (show && !it.mark.text && it.col !== null) {
+      const line = it.line - 1;
+      it.mark.text = doc.markText({ line, ch: it.col - 1 }, { line, ch: it.col - 1 + it.len }, { className: 'cf-text-' + it.level, attributes: { title: it.text } });
+    }
+  }
+}
+
+function buildProblemsHead(items) {
+  const r = S.buildResult;
+  const errors = items.filter((p) => p.level === 'error').length;
+  const parts = [t('lastBuild', fmtTime(r.time))];
+  if (errors) parts.push(t('logErrors', errors));
+  if (items.length > errors) parts.push(t('logWarnings', items.length - errors));
+  return h('div', { class: 'prob-head' }, icon('construction', 'small'), h('span', { class: 'grow', text: parts.join(' \u00b7 ') }),
+    r.log ? h('button', { class: 'icon-btn sm', title: t('saveLog'), 'aria-label': t('saveLog'), onclick: saveBuildLog }, icon('download')) : null,
+    h('button', { class: 'icon-btn sm', title: t('afterBuild'), 'aria-label': t('afterBuild'), onclick: () => afterBuildDialog() }, icon('tune')),
+    r.url ? h('a', { class: 'btn sm', href: r.url, target: '_blank', rel: 'noopener' }, icon('open_in_new'), t('fullLog')) : null);
+}
+
+function buildProblemRow(it) {
+  const there = S.project.files[it.path] !== undefined;
+  const where = it.path ? it.path + (it.line !== null ? ':' + it.line + (it.col !== null && !it.edited ? ':' + it.col : '') : '') : '';
+  const row = h('div', { class: 'prob built ' + it.level + (it.edited ? ' edited' : ''), title: where },
+    icon(it.level === 'error' ? 'error' : 'warning'),
+    h('div', { class: 'grow' }, h('div', { class: 'msg', text: it.text }), it.detail ? h('pre', { class: 'detail', text: it.detail }) : null,
+      it.edited ? h('div', { class: 'hint', text: t('editedSince') }) : null),
+    it.path ? h('span', { class: 'where', text: R.baseName(it.path) + where.slice(it.path.length) }) : null);
+  if (there) {
+    row.tabIndex = 0;
+    row.setAttribute('role', 'button');
+    row.addEventListener('click', () => openBuildProblem(it));
+    row.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') openBuildProblem(it);
+    });
+  } else {
+    row.classList.add('still');
+  }
+  return row;
+}
+
+function openBuildProblem(it) {
+  placeBuildProblems();
+  openFile(it.path, it.line === null ? {} : { line: it.line - 1, ch: it.edited || it.col === null ? 0 : it.col - 1, len: it.edited || it.col === null ? 0 : it.len });
+}
+
+function saveBuildLog() {
+  const r = S.buildResult;
+  if (r && r.log) download('build.log', new TextEncoder().encode(B.stripAnsi(r.log)));
+}
+
+/** Errors for the Problems panel when a build failed, even if it stopped before compiling. */
+async function readBuildProblems(builder, result, ok) {
+  const items = B.parseBuildLog(result.log, S.building.sent);
+  if (ok || items.some((it) => it.level === 'error')) return items;
+  const plain = (text, detail = '') => ({ level: 'error', text, detail, path: null, line: null, col: null, len: 0 });
+  const job = (result.jobs || []).find((j) => j.conclusion && j.conclusion !== 'success') || (result.jobs || [])[0];
+  const step = job && (job.steps || []).find((s) => s.conclusion === 'failure');
+  const notes = job ? await builder.annotations(job.id) : [];
+  if (notes.length) return [...notes.map((n) => plain(n)), ...items];
+  return [plain(step ? t('stepFailed', step.name) : t('buildFailedShort'), B.lastLines(result.log)), ...items];
+}
+
+/** The console lines that say how to run the same build in a terminal. */
+function logCompare(result, opts) {
+  log(t('compareHead', result.cli || '?'), 'i');
+  log('  capforge --version' + (result.cli ? '   # ' + result.cli : ''), 't');
+  for (const c of L.buildCommands(opts, { downloads: hasUrlDownloads() })) log('  ' + c + (/ build\b/.test(c) ? ' 2>&1 | tee build.log' : ''), 't');
+  if (result.log) {
+    const line = log('');
+    line.lastChild.append(h('a', { class: 'loc', text: t('saveLog'), onclick: saveBuildLog }));
+  }
+}
+
+/** Checkboxes for what happens when a build ends. */
+function afterBuildForm() {
+  const opts = afterBuild();
+  const box = h('div', { class: 'build-opts after-build' });
+  for (const o of B.AFTER_BUILD_OPTIONS) {
+    const input = h('input', { type: 'checkbox', checked: opts[o.id] });
+    input.dataset.after = o.id;
+    input.addEventListener('change', () => {
+      S.settings.afterBuild = { ...afterBuild(), [o.id]: input.checked };
+      saveSettings();
+      renderProblems();
+    });
+    box.append(h('label', { class: 'check opt' }, input,
+      h('span', {}, h('span', { text: t('after_' + o.id) }), h('span', { class: 'hint opt-hint', text: t('afterHint_' + o.id) }))));
+  }
+  return box;
+}
+
+function afterBuildDialog() {
+  const m = modal({
+    title: t('afterBuild'), icon: 'tune', body: afterBuildForm(),
+    foot: [h('button', { class: 'btn primary', text: t('close'), onclick: () => m.close() })],
+  });
 }
 
 // ---------------------------------------------------------------- search
@@ -2383,7 +2569,8 @@ async function build() {
   }
   const builder = new Builder({ token: S.settings.token, repo: S.settings.repo || 'capforge-builds' });
   const abort = new AbortController();
-  S.building = { builder, abort, id: null, run: null };
+  S.building = { builder, abort, id: null, run: null, sent: { ...S.project.files } };
+  const projectId = S.project.id;
   const started = Date.now();
   setBuilding(true);
   showBottom('console');
@@ -2433,8 +2620,16 @@ async function build() {
       logBuildOutput(result.log);
     }
     if (result.missing) log(t('noResult'), 'e');
-    applyFoundLibraries(result.resolved);
     const ok = result.outcome === 'success';
+    let toFix = [];
+    if (S.project && S.project.id === projectId) {
+      setBuildResult({
+        project: projectId, time: Date.now(), url: result.run && result.run.html_url, log: result.log,
+        items: await readBuildProblems(builder, result, ok), sent: S.building.sent,
+      });
+      toFix = buildProblems().filter((p) => p.level === 'error');
+    }
+    applyFoundLibraries(result.resolved);
     S.project.builds = [...(S.project.builds || []), {
       time: Date.now(), outcome: ok ? 'success' : 'failure', seconds, url: result.run && result.run.html_url,
       outputs: result.outputs.map((o) => ({ name: o.name, size: o.bytes.length })),
@@ -2467,11 +2662,15 @@ async function build() {
       });
       showBottom('outputs');
     } else {
-      log(t('buildFailed'), 'e');
+      const said = toFix.length ? t('buildFailedProblems', toFix.length) : t('buildFailed');
+      log(said, 'e');
       offerLogFixes(result.log);
       status(t('buildFailedShort'));
-      toast(t('buildFailed'), { kind: 'err', timeout: 9000 });
+      const first = toFix.find((p) => p.path && S.project.files[p.path] !== undefined);
+      toast(said, { kind: 'err', timeout: 9000, action: first ? { label: t('firstError'), run: () => openBuildProblem(first) } : null });
+      if (toFix.length) showBottom('problems');
     }
+    if (afterBuild().compare) logCompare(result, opts);
   } catch (e) {
     handleBuildError(e);
   } finally {
@@ -2947,4 +3146,4 @@ start().catch((e) => {
 });
 
 // Exposed for tests and the demo recorder.
-window.capforge = { S, openFile, build, movePathCommand, renamePackageCommand, createProject, exampleFiles, syncActive, addFiles, logBuildOutput };
+window.capforge = { S, openFile, build, movePathCommand, renamePackageCommand, createProject, exampleFiles, syncActive, addFiles, logBuildOutput, setBuildResult, buildProblems, parseBuildLog: B.parseBuildLog };

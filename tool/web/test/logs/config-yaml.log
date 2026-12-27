@@ -1,0 +1,18 @@
+┌ Initializing
+│ error line 7, column 10 of capforge.yml: Unsupported value for "min_sdk". type 'String' is not a subtype of type 'num?' in type cast
+  ╷
+7 │ min_sdk: twenty
+  │          ^^^^^^
+  ╵
+│ warn  Not in a CapForge CLI project, only dev-dependencies will be synced.
+└ ✓    ... (0.01s)
+- Syncing dev-dependencies ✓    ... (0.00s)
+┌ Initializing build
+│ error line 7, column 10 of capforge.yml: Unsupported value for "min_sdk". type 'String' is not a subtype of type 'num?' in type cast
+  ╷
+7 │ min_sdk: twenty
+  │          ^^^^^^
+  ╵
+└ ×    ... (0.00s)
+
+• BUILD FAILED (took 0.00s)

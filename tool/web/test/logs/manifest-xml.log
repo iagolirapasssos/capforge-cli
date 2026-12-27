@@ -1,0 +1,33 @@
+- Initializing ✓    ... (0.01s)
+- Syncing dev-dependencies ✓    ... (0.00s)
+┌ Syncing project dependencies
+│ info  Resolving 0 artifacts...
+│ info  Downloading resolved artifacts...
+└ ✓    ... (0.00s)
+- Adding resolved dependencies to your IDE's lib index ✓    ... (0.00s)
+- Initializing build ✓    ... (0.01s)
+┌ Compiling sources
+│ info  Picked 2 source files
+│ info  Pre-compiling helper enums...
+│       [Fatal Error] AndroidManifest.xml:14:3: The element type "application" must be terminated by the matching end-tag "</application>".
+│ error The element type "application" must be terminated by the matching end-tag "</application>".
+│         org.xml.sax.SAXParseException; systemId: file:/home/runner/work/_temp/broken/manifest-xml/src/AndroidManifest.xml; lineNumber: 14; columnNumber: 3; The element type "application" must be terminated by the matching end-tag "</application>".
+│         	at java.xml/com.sun.org.apache.xerces.internal.parsers.DOMParser.parse(DOMParser.java:262)
+│         	at java.xml/com.sun.org.apache.xerces.internal.jaxp.DocumentBuilderImpl.parse(DocumentBuilderImpl.java:342)
+│         	at java.xml/javax.xml.parsers.DocumentBuilder.parse(DocumentBuilder.java:206)
+│         	at io.github.shreyashsaitwal.rush.InfoFilesGenerator.generateBuildInfoJson(InfoFilesGenerator.kt:135)
+│         	at io.github.shreyashsaitwal.rush.ExtensionProcessor.process(ExtensionProcessor.kt:78)
+│         	at jdk.compiler/com.sun.tools.javac.processing.JavacProcessingEnvironment.callProcessor(JavacProcessingEnvironment.java:1023)
+│         	at jdk.compiler/com.sun.tools.javac.processing.JavacProcessingEnvironment.discoverAndRunProcs(JavacProcessingEnvironment.java:939)
+│         	at jdk.compiler/com.sun.tools.javac.processing.JavacProcessingEnvironment$Round.run(JavacProcessingEnvironment.java:1267)
+│         	at jdk.compiler/com.sun.tools.javac.processing.JavacProcessingEnvironment.doProcessing(JavacProcessingEnvironment.java:1382)
+│         	at jdk.compiler/com.sun.tools.javac.main.JavaCompiler.processAnnotations(JavaCompiler.java:1234)
+│         	at jdk.compiler/com.sun.tools.javac.main.JavaCompiler.compile(JavaCompiler.java:916)
+│         	at jdk.compiler/com.sun.tools.javac.main.Main.compile(Main.java:317)
+│         	at jdk.compiler/com.sun.tools.javac.main.Main.compile(Main.java:176)
+│         	at jdk.compiler/com.sun.tools.javac.Main.compile(Main.java:64)
+│         	at jdk.compiler/com.sun.tools.javac.Main.main(Main.java:50)
+│       1 error
+└ ×    ... (1.80s)
+
+• BUILD FAILED (took 1.81s)

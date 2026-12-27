@@ -82,6 +82,10 @@ builds extensions with nothing to install and no server:
   `com.squareup.okhttp3:okhttp` in `capforge.yml` with no file in `deps/`, and the build
   finds it on Maven Central or Google's Maven repository, downloads it with what it needs,
   and writes its full coordinate back into `capforge.yml`.
+* **Compiler errors in the Problems panel:** when a build fails, the exact message from
+  javac, Kotlin or CapForge is listed with its file, line and column, and the line is
+  marked in the code. Under *Build options > After the build* you can turn this off,
+  include warnings, or show how to repeat the same build in a terminal.
 * **Builds with CapForge CLI on GitHub Actions in your own account.** The editor commits
   the project to a private `capforge-builds` repository with a GitHub token that stays in
   your browser, follows the build, brings the `.aix` back and deletes the build branches.

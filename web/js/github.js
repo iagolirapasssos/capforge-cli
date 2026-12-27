@@ -285,6 +285,14 @@ export class Builder {
     return (runs.workflow_runs || []).find((r) => r.head_sha === sha) || (runs.workflow_runs || [])[0] || null;
   }
 
+  /** What a job reported as errors: [message]. Empty when the token can't read them. */
+  async annotations(jobId) {
+    const list = await this.api('GET', `/repos/${this.slug}/check-runs/${jobId}/annotations`, null, { allow: [403, 404] }).catch(() => []);
+    return (Array.isArray(list) ? list : [])
+      .filter((a) => a.annotation_level === 'failure' && a.message && !/^Process completed with exit code/.test(a.message))
+      .map((a) => a.message);
+  }
+
   async jobs(runId) {
     const j = await this.api('GET', `/repos/${this.slug}/actions/runs/${runId}/jobs`);
     return j.jobs || [];
@@ -292,10 +300,11 @@ export class Builder {
 
   /**
    * Waits for the build, calling onProgress({stage, run, steps}) as it goes.
-   * Resolves with the result: { outcome, log, outputs: [{name, bytes}], run }.
+   * Resolves with the result: { outcome, log, outputs: [{name, bytes}], run, jobs }.
    */
   async wait(id, sha, { onProgress = () => {}, signal } = {}) {
     let run = null;
+    let jobs = [];
     const started = Date.now();
     while (!run) {
       if (signal && signal.aborted) throw new Error('aborted');
@@ -310,7 +319,7 @@ export class Builder {
     }
     while (true) {
       if (signal && signal.aborted) throw new Error('aborted');
-      const jobs = await this.jobs(run.id).catch(() => []);
+      jobs = await this.jobs(run.id).catch(() => jobs);
       const steps = jobs.flatMap((j) => j.steps || []);
       onProgress({ stage: run.status === 'queued' ? 'queued' : 'running', run, steps });
       if (run.status === 'completed') break;
@@ -320,9 +329,9 @@ export class Builder {
     onProgress({ stage: 'download', run });
     const result = await this.readResult(id);
     if (!result) {
-      return { outcome: run.conclusion || 'failure', log: '', outputs: [], generated: [], run, missing: true };
+      return { outcome: run.conclusion || 'failure', log: '', outputs: [], generated: [], run, jobs, missing: true };
     }
-    return { ...result, run };
+    return { ...result, run, jobs };
   }
 
   /** Reads result/<id>. Returns null if the workflow didn't publish it. */
