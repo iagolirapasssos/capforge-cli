@@ -1,0 +1,35 @@
+{
+  "name": "CapForge Editor",
+  "short_name": "CapForge",
+  "description": "Write and build App Inventor, Kodular and Niotron extensions for Android and iOS in the browser.",
+  "lang": "en",
+  "start_url": "./editor.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#4F46E5",
+  "background_color": "#ffffff",
+  "categories": [
+    "developer",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
